@@ -56,7 +56,7 @@ jobs:
 
       - name: Build Android APK via Flet
         run: |
-          flet build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.0 --build-number 170 --yes -v || python -m flet.cli build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.0 --build-number 170 --yes -v
+          flet build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.1 --build-number 171 --yes -v || python -m flet.cli build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.1 --build-number 171 --yes -v
 
       - name: Search and Collect Generated APKs
         run: |
@@ -78,35 +78,25 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.7.0' }}
-          name: "LimitApp Studio AI Pro v1.7.0 (Apple Studio Glass & Floating Frosted Dock Release)"
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.7.1' }}
+          name: "LimitApp Studio AI Pro v1.7.1 (White-Screen Fix & Result Rendering Release)"
           body: |
-            ## 🍏 LimitApp Studio AI Pro v1.7.0 для Android
+            ## 🍏 LimitApp Studio AI Pro v1.7.1 для Android
 
-            🎉 **Грандиозный редизайн интерфейса в эстетике Apple Studio Glass!**
-
-            Мы полностью переосмыслили и переработали оформление LimitApp, сделав его ультрасовременным, тактильным, эргономичным и визуально вдохновляющим.
+            🛠️ **Критическое исправление вывода результатов и рендера Flutter (фикс белого экрана)!**
 
             ---
-            ### ✨ Главные инновации релиза v1.7.0:
+            ### ✅ Что исправлено в v1.7.1:
 
-            1. **🫧 Плавающий стеклянный Dock навигации (Floating Frosted Dock)**:
-               - Обычная прилипшая к низу панель навигации заменена на парящий матовый стеклянный остров с мягкой тенью и скруглением 26px.
-               - Активная вкладка выделяется мягкой светящейся капсулой Apple Royal Blue (`#2563EB`), а остальные вкладки имеют аккуратный минималистичный вид.
-               - Вкладки адаптируются под любые размеры экранов и работают плавно без лагов.
+            1. **Исправлен белый экран при выводе решения предела**:
+               - Устранена ошибка Flutter layout `WrapParentData / FlexParentData` в заголовке карточки результата (а также в справочнике и истории).
+               - Устранена ошибка типа `DataTable.data_row_color` при построении таблицы сходимости — таблицы переведены на нативные тёмные `Container`-сетки без сбоев и горизонтального обрезания.
+               - Удалены проблемные `ft.ExpansionTile` и `ft.Card` / `ERROR_CONTAINER` из вывода результатов, заменённые на тёмные интерактивные карточки Apple Studio Glass.
 
-            2. **⚡ Карусель мгновенных примеров в 1 клик (Quick Limit Carousel)**:
-               - Прямо в начале калькулятора добавлена горизонтальная лента самых популярных пределов (`sin(x)/x`, `(1+1/x)ˣ`, `(eˣ-1)/x`, `ln(1+x)/x`, `(1-cos x)/x²`, `(√x-1)/(x-1)`, `x·ln(x)`).
-               - Нажатие на любой пример мгновенно загружает формулу, параметры и сразу вычисляет предел — идеальный способ быстро протестировать приложение!
-
-            3. **💎 Премиальная карточка ответа Apple Studio Hero Result**:
-               - Роскошный бокс ответа с акцентной синей рамкой, крупным значением предела `L = ...`, статусом сходимости и бейджем аналитического движка SymPy.
-               - Удобный тулбар быстрых действий: копирование чистого текста, экспорт LaTeX, перенос предела в интерактивную Лабораторию и Избранное.
-
-            4. **📱 Умная эргономика ввода**:
-               - При нажатии главной кнопки «Рассчитать предел» клавиатура автоматически сворачивается, мгновенно открывая ответ и шаги решения без необходимости скроллить вниз!
-               - Тактильные клавиши с четкой цветовой дифференциацией (цифры, операторы, функции, удаление).
-               - Новая матовая палитра Slate/Blue (`#0B0F19`, `#111827`, `#162032`), стеклянные разделители и мягкие тени.
+            2. **Стабильность модальных окон и Gemini AI**:
+               - Исправлена рекурсия в `open_modal` / `close_modal` для диалогов настроек и OCR.
+               - Обновлён список моделей Gemini AI (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`) и улучшено тёмное оформление `Markdown`.
+               - Улучшен математический движок (`safe_limit`, обработка односторонних разрывов и `AccumBounds`).
 
             ---
             ### 📥 Установка:

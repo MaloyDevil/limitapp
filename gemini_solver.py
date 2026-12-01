@@ -13,13 +13,18 @@ import httpx
 
 
 GEMINI_MODELS = [
-    ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (Новейший, сбалансированный и бесплатный)"),
-    ("gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite (Высокая скорость ответа)"),
-    ("gemini-3.8-flash", "Gemini 3.8 Flash (Флагманский глубокий анализ)"),
+    ("gemini-2.5-flash", "Gemini 2.5 Flash (Сбалансированный и бесплатный)"),
+    ("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite (Максимальная скорость ответа)"),
+    ("gemini-2.5-pro", "Gemini 2.5 Pro (Флагманский глубокий математический анализ)"),
 ]
 
-DEFAULT_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash"]
+DEFAULT_MODEL = "gemini-2.5-flash"
+FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+
+
+def _normalize_model(model: str) -> str:
+    valid_ids = {m[0] for m in GEMINI_MODELS} | set(FALLBACK_MODELS)
+    return model if model in valid_ids else DEFAULT_MODEL
 
 
 def build_math_prompt(expr: str, var: str, point: str, direction: str) -> str:
@@ -48,7 +53,7 @@ lim ({dir_math}) [ {expr} ]
    - Если применяются эквивалентности или первый/второй замечательные пределы: выпиши конкретные формулы эквивалентности.
    - Если применяется разложение Тейлора: покажи формулы разложения до малых порядка o().
 4. Опиши геометрический и физический смысл поведения функции вблизи точки {point} (поведение графика, асимптота, выколотая точка или скачок).
-5. Напиши четкий финальный ответ в рамке или жирным шрифтом: Ответ: ...
+5. Напиши четкий финальный ответ жирным шрифтом: **Ответ: ...**
 
 Используй чистый структурированный Markdown с формулами в $...$ и заголовками шагов. Пиши понятно, дружелюбно и академически строго на русском языке."""
 
@@ -68,12 +73,13 @@ def solve_limit_with_gemini(
     if not api_key or not api_key.strip():
         return {
             "success": False,
-            "error": "API ключ Google Gemini не указан. Введите бесплатный ключ в настройках (кнопка шестеренки или меню Автор).",
+            "error": "API ключ Google Gemini не указан. Введите бесплатный ключ в настройках (кнопка шестеренки).",
         }
 
     prompt = build_math_prompt(expr, var, point, direction)
+    norm_model = _normalize_model(model)
 
-    models_to_try = [model]
+    models_to_try = [norm_model]
     for fb in FALLBACK_MODELS:
         if fb not in models_to_try:
             models_to_try.append(fb)
@@ -122,12 +128,12 @@ def solve_limit_with_gemini(
             elif response.status_code in (429, 503):
                 last_error = f"Сервер Gemini перегружен ({response.status_code}) на {target_model}. Пробуем резервную модель..."
                 continue
-            elif response.status_code == 400:
+            elif response.status_code in (400, 403):
                 err_data = response.json().get("error", {})
                 msg = err_data.get("message", "Неверный запрос или ключ API.")
                 return {
                     "success": False,
-                    "error": f"Ошибка Gemini API (400): {msg}",
+                    "error": f"Ошибка Gemini API ({response.status_code}): {msg}",
                 }
             else:
                 last_error = f"Ошибка Gemini API (код {response.status_code}): {response.text[:200]}"
@@ -203,7 +209,8 @@ def recognize_limit_from_image(
         }
     }
 
-    models_to_try = [model]
+    norm_model = _normalize_model(model)
+    models_to_try = [norm_model]
     for fb in FALLBACK_MODELS:
         if fb not in models_to_try:
             models_to_try.append(fb)
@@ -222,7 +229,6 @@ def recognize_limit_from_image(
                     parts = candidates[0]["content"].get("parts", [])
                     if parts and "text" in parts[0]:
                         raw_text = parts[0]["text"]
-                        # Extract JSON
                         m = re.search(r"\{[^{}]*\"expr\"[^{}]*\}", raw_text, re.DOTALL)
                         if m:
                             parsed_json = json.loads(m.group(0))
@@ -285,23 +291,39 @@ lim ({var} → {point}) [ {expr} ]
 3. Дай студенту подсказку, как исправить эту строчку и продвинуться к верному ответу.
 4. Отвечай кратко, понятно и ободряюще на русском языке в Markdown."""
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key.strip()}"
+    norm_model = _normalize_model(model)
+    models_to_try = [norm_model]
+    for fb in FALLBACK_MODELS:
+        if fb not in models_to_try:
+            models_to_try.append(fb)
+
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200},
     }
 
-    try:
-        with httpx.Client(timeout=timeout) as client:
-            resp = client.post(url, json=payload)
-        if resp.status_code == 200:
-            candidates = resp.json().get("candidates", [])
-            if candidates:
-                return {
-                    "success": True,
-                    "review": candidates[0]["content"]["parts"][0]["text"],
-                    "model": model,
-                }
-        return {"success": False, "error": f"Ошибка ответа Gemini: {resp.status_code}"}
-    except Exception as e:
-        return {"success": False, "error": f"Ошибка проверки решения: {str(e)}"}
+    last_error = ""
+    for target_model in models_to_try:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={api_key.strip()}"
+        try:
+            with httpx.Client(timeout=timeout) as client:
+                resp = client.post(url, json=payload)
+            if resp.status_code == 200:
+                candidates = resp.json().get("candidates", [])
+                if candidates and "content" in candidates[0]:
+                    return {
+                        "success": True,
+                        "review": candidates[0]["content"]["parts"][0]["text"],
+                        "model": target_model,
+                    }
+            elif resp.status_code in (404, 429, 503):
+                last_error = f"Модель {target_model} занята ({resp.status_code})."
+                continue
+            else:
+                last_error = f"Ошибка ответа Gemini: {resp.status_code}"
+                continue
+        except Exception as e:
+            last_error = str(e)
+            continue
+
+    return {"success": False, "error": f"Ошибка проверки решения: {last_error}"}

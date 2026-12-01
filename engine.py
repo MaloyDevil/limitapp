@@ -2,6 +2,10 @@ import re
 import math
 from typing import Dict, Any, List, Optional, Tuple
 import sympy as sp
+try:
+    from sympy.calculus.accumulationbounds import AccumBounds
+except ImportError:
+    from sympy.calculus.util import AccumBounds
 from sympy.parsing.sympy_parser import (
     parse_expr,
     standard_transformations,
@@ -41,8 +45,8 @@ LATEX_REPLACEMENTS = [
     (r"\\exp", r"exp"),
     (r"\\left", r""),
     (r"\\right", r""),
-    (r"\\{", r"("),
-    (r"\\}", r")"),
+    (r"\\\{", r"("),
+    (r"\\\}", r")"),
     (r"\^\{([^{}]+)\}", r"^(\1)"),
 ]
 
@@ -57,15 +61,19 @@ def clean_latex(s: str) -> str:
 
 def fix_trig_powers(s: str) -> str:
     pattern = r"\b(sin|cos|tan|cot|tg|ctg|sec|csc|sinh|cosh|tanh|coth)\^([0-9]+)\s*\(([^)]+)\)"
+
     def repl(m):
         func, power, arg = m.group(1), m.group(2), m.group(3)
         return f"({func}({arg}))^{power}"
+
     res = re.sub(pattern, repl, s)
 
     pattern2 = r"\b(sin|cos|tan|cot|tg|ctg|sec|csc|sinh|cosh|tanh|coth)\^([0-9]+)\s*([a-zA-Z0-9]+)"
+
     def repl2(m):
         func, power, arg = m.group(1), m.group(2), m.group(3)
         return f"({func}({arg}))^{power}"
+
     res = re.sub(pattern2, repl2, res)
     return res
 
@@ -129,7 +137,9 @@ def parse_full_limit(text: str) -> Optional[Dict[str, str]]:
     return None
 
 
-def parse_math(expr_str: str, var_symbol: sp.Symbol) -> sp.Expr:
+def parse_math(expr_str: str, var_symbol: Optional[sp.Symbol] = None) -> sp.Expr:
+    if var_symbol is None:
+        var_symbol = sp.Symbol("x")
     cleaned = clean_input(expr_str)
     local_dict = {
         var_symbol.name: var_symbol,
@@ -174,72 +184,97 @@ def parse_math(expr_str: str, var_symbol: sp.Symbol) -> sp.Expr:
     return expr
 
 
+def is_finite_real(val: Any) -> bool:
+    if val is None or isinstance(val, AccumBounds):
+        return False
+    if val in (sp.oo, -sp.oo, sp.zoo, sp.nan):
+        return False
+    if getattr(val, "is_real", None) is False:
+        return False
+    return True
+
+
 def format_sym(val: Any) -> str:
     if val is None:
-        return "None"
+        return "Не существует"
+    if isinstance(val, str):
+        return val
+    if isinstance(val, AccumBounds):
+        return f"Колебания в [{format_sym(val.min)}, {format_sym(val.max)}]"
     if val == sp.oo:
         return "+∞"
     if val == -sp.oo:
         return "-∞"
     if val == sp.zoo:
-        return "∞ (комплексная бесконечность)"
+        return "±∞"
     if val == sp.nan:
         return "Не определено (NaN)"
     if val == sp.E:
         return "e"
     if val == sp.pi:
         return "π"
-    s = str(val).replace("**", "^").replace("*", "·")
+    s = str(val)
+    s = re.sub(r"\bexp\(([^()]+)\)", r"e^(\1)", s)
+    s = re.sub(r"e\^\(([0-9a-zA-Z]+)\)", r"e^\1", s)
+    s = s.replace("**", "^").replace("*", "·")
     s = s.replace("oo", "∞").replace("pi", "π").replace("E", "e")
     return s
 
 
-def detect_indeterminacy(expr: sp.Expr, var: sp.Symbol, point: sp.Expr) -> Optional[str]:
+def safe_limit(expr: sp.Expr, var: sp.Symbol, point: sp.Expr, direction: str = "+-") -> Any:
+    """Computes limit safely, handling ValueError when left and right limits differ."""
+    if point == sp.oo:
+        return sp.limit(expr, var, sp.oo)
+    if point == -sp.oo:
+        return sp.limit(expr, var, -sp.oo)
+
+    if direction in ("+", "-"):
+        return sp.limit(expr, var, point, dir=direction)
+
     try:
-        if point not in (sp.oo, -sp.oo):
-            try:
-                num, den = sp.fraction(expr)
-                if den != 1:
-                    num_val = sp.limit(num, var, point)
-                    den_val = sp.limit(den, var, point)
-                    if num_val == 0 and den_val == 0:
-                        return "[0 / 0]"
-                    if num_val in (sp.oo, -sp.oo) and den_val in (sp.oo, -sp.oo):
-                        return "[∞ / ∞]"
-            except Exception:
-                pass
-        else:
-            num, den = sp.fraction(expr)
-            if den != 1:
-                num_val = sp.limit(num, var, point)
-                den_val = sp.limit(den, var, point)
-                if num_val in (sp.oo, -sp.oo) and den_val in (sp.oo, -sp.oo):
-                    return "[∞ / ∞]"
-                if num_val == 0 and den_val == 0:
-                    return "[0 / 0]"
+        return sp.limit(expr, var, point, dir="+-")
+    except ValueError:
+        left_l = sp.limit(expr, var, point, dir="-")
+        right_l = sp.limit(expr, var, point, dir="+")
+        if left_l == right_l:
+            return left_l
+        return None
+
+
+def detect_indeterminacy(expr: sp.Expr, var: sp.Symbol, point: sp.Expr, direction: str = "+-") -> Optional[str]:
+    dir_for_sub = "+" if (direction == "+-" and point not in (sp.oo, -sp.oo)) else direction
+    try:
+        num, den = sp.fraction(expr)
+        if den != 1:
+            num_val = safe_limit(num, var, point, dir_for_sub)
+            den_val = safe_limit(den, var, point, dir_for_sub)
+            if num_val == 0 and den_val == 0:
+                return "[0 / 0]"
+            if num_val in (sp.oo, -sp.oo, sp.zoo) and den_val in (sp.oo, -sp.oo, sp.zoo):
+                return "[∞ / ∞]"
 
         if expr.is_Pow:
             base, exp = expr.as_base_exp()
-            base_lim = sp.limit(base, var, point)
-            exp_lim = sp.limit(exp, var, point)
-            if base_lim == 1 and exp_lim in (sp.oo, -sp.oo):
+            base_lim = safe_limit(base, var, point, dir_for_sub)
+            exp_lim = safe_limit(exp, var, point, dir_for_sub)
+            if base_lim == 1 and exp_lim in (sp.oo, -sp.oo, sp.zoo):
                 return "[1^∞]"
             if base_lim == 0 and exp_lim == 0:
                 return "[0^0]"
-            if base_lim in (sp.oo, -sp.oo) and exp_lim == 0:
+            if base_lim in (sp.oo, -sp.oo, sp.zoo) and exp_lim == 0:
                 return "[∞^0]"
 
         if expr.is_Add:
             terms = expr.as_ordered_terms()
             if len(terms) >= 2:
-                lims = [sp.limit(t, var, point) for t in terms]
+                lims = [safe_limit(t, var, point, dir_for_sub) for t in terms]
                 if sp.oo in lims and -sp.oo in lims:
                     return "[∞ - ∞]"
 
         if expr.is_Mul:
             factors = expr.as_ordered_factors()
-            lims = [sp.limit(f, var, point) for f in factors]
-            if 0 in lims and (sp.oo in lims or -sp.oo in lims):
+            lims = [safe_limit(f, var, point, dir_for_sub) for f in factors]
+            if 0 in lims and any(x in (sp.oo, -sp.oo, sp.zoo) for x in lims):
                 return "[0 · ∞]"
     except Exception:
         pass
@@ -253,6 +288,8 @@ def generate_steps(
     direction: str,
     result: Any,
     indet: Optional[str],
+    left_lim: Any = None,
+    right_lim: Any = None,
 ) -> List[Dict[str, str]]:
     steps = []
     point_str = format_sym(point)
@@ -260,6 +297,22 @@ def generate_steps(
         "title": "Шаг 1. Анализ поведения при подстановке",
         "desc": f"Исследуем значение функции при стремлении переменной {var.name} к точке {point_str}.",
     })
+
+    if result is None and left_lim is not None and right_lim is not None:
+        steps.append({
+            "title": "Шаг 2. Сравнение односторонних пределов",
+            "desc": (
+                f"Вычислим пределы слева и справа от точки {point_str}:\n"
+                f"• Предел слева ({var.name} → {point_str}⁻): L⁻ = {format_sym(left_lim)}\n"
+                f"• Предел справа ({var.name} → {point_str}⁺): L⁺ = {format_sym(right_lim)}\n"
+                "Поскольку L⁻ ≠ L⁺, двусторонний предел в данной точке не существует."
+            ),
+        })
+        steps.append({
+            "title": "Ответ",
+            "desc": f"Двусторонний предел не существует (L⁻ = {format_sym(left_lim)}, L⁺ = {format_sym(right_lim)}).",
+        })
+        return steps
 
     if indet:
         steps.append({
@@ -276,14 +329,13 @@ def generate_steps(
                     "title": "Шаг 3. Раскрытие по Правилу Лопиталя",
                     "desc": (
                         f"Поскольку неопределенность {indet}, дифференцируем числитель и знаменатель:\n"
-                        f"• Производная числителя ({num})' = {format_sym(num_diff)}\n"
-                        f"• Производная знаменателя ({den})' = {format_sym(den_diff)}\n"
+                        f"• Производная числителя ({format_sym(num)})' = {format_sym(num_diff)}\n"
+                        f"• Производная знаменателя ({format_sym(den)})' = {format_sym(den_diff)}\n"
                         f"• Предел отношения производных равен: {format_sym(result)}"
                     ),
                 })
             except Exception:
                 pass
-
         elif indet == "[1^∞]":
             steps.append({
                 "title": "Шаг 3. Сведение ко второму замечательному пределу",
@@ -306,7 +358,7 @@ def generate_steps(
     else:
         steps.append({
             "title": "Шаг 2. Непосредственное вычисление",
-            "desc": f"Функция определена в точке {point_str} или неопределенность отсутствует. Значение предела = {format_sym(result)}.",
+            "desc": f"Неопределенность отсутствует. Значение предела: {format_sym(result)}.",
         })
 
     steps.append({
@@ -328,8 +380,10 @@ def compute_neighborhood_table(
             vals = [10, 100, 1000, 10000] if point == sp.oo else [-10, -100, -1000, -10000]
             for x_val in vals:
                 try:
-                    val = float(expr.subs(var, x_val).evalf())
-                    rows.append({"x": str(x_val), "fx": f"{val:.6g}", "side": f"x → {format_sym(point)}"})
+                    raw = expr.subs(var, x_val).evalf()
+                    if getattr(raw, "is_real", True) and raw not in (sp.zoo, sp.nan, sp.oo, -sp.oo):
+                        val = float(raw)
+                        rows.append({"x": str(x_val), "fx": f"{val:.6g}", "side": f"{var.name} → {format_sym(point)}"})
                 except Exception:
                     pass
         else:
@@ -338,15 +392,19 @@ def compute_neighborhood_table(
             for d in deltas:
                 x_val = p_float - d
                 try:
-                    val = float(expr.subs(var, x_val).evalf())
-                    rows.append({"x": f"{x_val:.5f}", "fx": f"{val:.6g}", "side": "Слева (x < x₀)"})
+                    raw = expr.subs(var, x_val).evalf()
+                    if getattr(raw, "is_real", True) and raw not in (sp.zoo, sp.nan, sp.oo, -sp.oo):
+                        val = float(raw)
+                        rows.append({"x": f"{x_val:.5f}", "fx": f"{val:.6g}", "side": f"Слева ({var.name} < {var.name}₀)"})
                 except Exception:
                     pass
             for d in reversed(deltas):
                 x_val = p_float + d
                 try:
-                    val = float(expr.subs(var, x_val).evalf())
-                    rows.append({"x": f"{x_val:.5f}", "fx": f"{val:.6g}", "side": "Справа (x > x₀)"})
+                    raw = expr.subs(var, x_val).evalf()
+                    if getattr(raw, "is_real", True) and raw not in (sp.zoo, sp.nan, sp.oo, -sp.oo):
+                        val = float(raw)
+                        rows.append({"x": f"{x_val:.5f}", "fx": f"{val:.6g}", "side": f"Справа ({var.name} > {var.name}₀)"})
                 except Exception:
                     pass
     except Exception:
@@ -354,22 +412,49 @@ def compute_neighborhood_table(
     return rows
 
 
-# ---------------------------------------------------------------------------
-# NEW INNOVATIVE MATH FEATURES
-# ---------------------------------------------------------------------------
-
 def classify_discontinuity(expr: sp.Expr, var: sp.Symbol, point: sp.Expr) -> Dict[str, Any]:
-    """
-    Classifies continuity and discontinuity types in the specified point:
-    - Removable discontinuity (выколотая точка)
-    - Jump discontinuity (разрыв 1-го рода со скачком)
-    - Infinite discontinuity (разрыв 2-го рода / асимптота)
-    - Continuous (непрерывна)
-    """
     pt_str = format_sym(point)
+
+    if point in (sp.oo, -sp.oo):
+        lim_inf = safe_limit(expr, var, point)
+        lim_str = format_sym(lim_inf)
+        if isinstance(lim_inf, AccumBounds):
+            return {
+                "type": "Предел на бесконечности не существует (осцилляция)",
+                "tag": "Колебания",
+                "badge_color": "amber",
+                "desc": f"При {var.name} → {pt_str} функция не приближается к конкретному числу, а колеблется в диапазоне {lim_str}.",
+                "left": lim_str,
+                "right": lim_str,
+                "val": "бесконечность (не точка)",
+            }
+        elif is_finite_real(lim_inf):
+            return {
+                "type": f"Горизонтальная асимптота y = {lim_str}",
+                "tag": f"Асимптота y = {lim_str}",
+                "badge_color": "green",
+                "desc": (
+                    f"При стремлении {var.name} → {pt_str} график функции неограниченно приближается "
+                    f"к горизонтальной прямой y = {lim_str}."
+                ),
+                "left": lim_str,
+                "right": lim_str,
+                "val": f"асимптота y = {lim_str}",
+            }
+        else:
+            return {
+                "type": "Бесконечный рост функции на бесконечности",
+                "tag": f"Рост → {lim_str}",
+                "badge_color": "purple",
+                "desc": f"При {var.name} → {pt_str} значения функции неограниченно возрастают по модулю ({lim_str}).",
+                "left": lim_str,
+                "right": lim_str,
+                "val": "не ограничена",
+            }
+
     try:
         val_at_pt = expr.subs(var, point)
-        val_defined = val_at_pt not in (sp.zoo, sp.nan, sp.oo, -sp.oo)
+        val_defined = is_finite_real(val_at_pt)
     except Exception:
         val_defined = False
         val_at_pt = None
@@ -385,29 +470,51 @@ def classify_discontinuity(expr: sp.Expr, var: sp.Symbol, point: sp.Expr) -> Dic
     except Exception:
         pass
 
-    left_finite = (left_lim is not None) and (left_lim not in (sp.zoo, sp.nan, sp.oo, -sp.oo))
-    right_finite = (right_lim is not None) and (right_lim not in (sp.zoo, sp.nan, sp.oo, -sp.oo))
+    left_finite = is_finite_real(left_lim)
+    right_finite = is_finite_real(right_lim)
 
     if (not left_finite) or (not right_finite):
-        dtype = "Разрыв 2-го рода (бесконечный)"
-        tag = "Асимптота"
-        badge_color = "red"
-        desc = (
-            f"Хотя бы один из односторонних пределов бесконечен:\n"
-            f"• Слева: lim (x → {pt_str}⁻) = {format_sym(left_lim)}\n"
-            f"• Справа: lim (x → {pt_str}⁺) = {format_sym(right_lim)}\n"
-            f"Прямая x = {pt_str} является вертикальной асимптотой функции."
-        )
-    elif left_lim == right_lim:
+        if left_finite or right_finite:
+            active_side = "справа" if right_finite else "слева"
+            active_val = format_sym(right_lim if right_finite else left_lim)
+            if (left_lim in (sp.oo, -sp.oo, sp.zoo)) or (right_lim in (sp.oo, -sp.oo, sp.zoo)):
+                dtype = "Разрыв 2-го рода (бесконечный)"
+                tag = "Асимптота"
+                badge_color = "red"
+                desc = (
+                    f"Хотя бы один из односторонних пределов бесконечен:\n"
+                    f"• Слева: lim ({var.name} → {pt_str}⁻) = {format_sym(left_lim)}\n"
+                    f"• Справа: lim ({var.name} → {pt_str}⁺) = {format_sym(right_lim)}\n"
+                    f"Прямая {var.name} = {pt_str} является вертикальной асимптотой функции."
+                )
+            else:
+                dtype = f"Краевая точка области определения ({active_side})"
+                tag = f"Предел {active_side} = {active_val}"
+                badge_color = "amber"
+                desc = (
+                    f"Функция определена только с одной стороны от точки {pt_str}.\n"
+                    f"Односторонний предел {active_side} равен {active_val}."
+                )
+        else:
+            dtype = "Разрыв 2-го рода (бесконечный)"
+            tag = "Асимптота"
+            badge_color = "red"
+            desc = (
+                f"Односторонние пределы бесконечны или не существуют:\n"
+                f"• Слева: lim ({var.name} → {pt_str}⁻) = {format_sym(left_lim)}\n"
+                f"• Справа: lim ({var.name} → {pt_str}⁺) = {format_sym(right_lim)}\n"
+                f"Прямая {var.name} = {pt_str} является вертикальной асимптотой функции."
+            )
+    elif sp.simplify(left_lim - right_lim) == 0:
         if not val_defined:
-            dtype = "Устранимый разрыв (выколотая точка)"
+            dtype = "Устранимый разрыв 1-го рода (выколотая точка)"
             tag = "Выколотая точка"
             badge_color = "amber"
             desc = (
-                f"Предел в точке существует и равен L = {format_sym(left_lim)}, однако сама функция в x₀ = {pt_str} не определена (деление на ноль).\n"
+                f"Предел в точке существует и равен L = {format_sym(left_lim)}, однако сама функция в {var.name}₀ = {pt_str} не определена.\n"
                 f"График функции имеет «выколотую точку» ({pt_str}, {format_sym(left_lim)}). Разрыв устраняется доопределением f({pt_str}) = {format_sym(left_lim)}."
             )
-        elif val_at_pt == left_lim:
+        elif sp.simplify(val_at_pt - left_lim) == 0:
             dtype = "Функция непрерывна в этой точке"
             tag = "Непрерывна"
             badge_color = "green"
@@ -424,14 +531,14 @@ def classify_discontinuity(expr: sp.Expr, var: sp.Symbol, point: sp.Expr) -> Dic
                 f"Точка на графике смещена относительно предельной траектории."
             )
     else:
-        jump = abs(right_lim - left_lim)
+        jump = sp.simplify(abs(right_lim - left_lim))
         dtype = "Разрыв 1-го рода (скачок)"
         tag = f"Скачок Δ = {format_sym(jump)}"
         badge_color = "purple"
         desc = (
             f"Односторонние пределы конечны, но не равны между собой:\n"
-            f"• Слева: lim (x → {pt_str}⁻) = {format_sym(left_lim)}\n"
-            f"• Справа: lim (x → {pt_str}⁺) = {format_sym(right_lim)}\n"
+            f"• Слева: lim ({var.name} → {pt_str}⁻) = {format_sym(left_lim)}\n"
+            f"• Справа: lim ({var.name} → {pt_str}⁺) = {format_sym(right_lim)}\n"
             f"График совершает мгновенный вертикальный скачок величиной |L⁺ - L⁻| = {format_sym(jump)}."
         )
 
@@ -452,37 +559,59 @@ def compute_epsilon_delta(
     point: sp.Expr,
     epsilon: float = 0.05,
 ) -> Dict[str, Any]:
-    """
-    Computes rigorous epsilon-delta verification for finite limit points.
-    For given ε > 0, determines δ > 0 such that |x - a| < δ => |f(x) - L| < ε.
-    """
     try:
-        L = sp.limit(expr, var, point)
-        if L in (sp.oo, -sp.oo, sp.zoo, sp.nan) or point in (sp.oo, -sp.oo):
+        if point in (sp.oo, -sp.oo):
             return {
                 "success": False,
-                "error": "Определение Коши (ε-δ) применяется для конечных пределов и точек стремления.",
+                "error": "Определение Коши (ε-δ) в конечных интервалах применяется для конечных точек стремления x₀.",
             }
 
-        L_num = float(L.evalf())
+        left_lim = sp.limit(expr, var, point, dir="-")
+        right_lim = sp.limit(expr, var, point, dir="+")
+
+        if not (is_finite_real(left_lim) and is_finite_real(right_lim)):
+            return {
+                "success": False,
+                "error": "Двусторонний конечный предел в этой точке не существует (односторонний предел бесконечен или не вещественен).",
+            }
+
+        if sp.simplify(left_lim - right_lim) != 0:
+            return {
+                "success": False,
+                "error": f"В точке разрыв со скачком (L⁻ = {format_sym(left_lim)} ≠ L⁺ = {format_sym(right_lim)}). Единого коридора ε-δ не существует.",
+            }
+
+        L_num = float(left_lim.evalf())
         a_num = float(point.evalf())
 
-        # Determine delta via binary stepping
-        f_lamb = sp.lambdify(var, expr, "math")
         delta = 0.5
-        for _ in range(40):
+        found = False
+        for _ in range(45):
             ok = True
-            for test_x in [a_num - delta, a_num + delta, a_num - delta * 0.5, a_num + delta * 0.5]:
+            for factor in (-1.0, -0.7, -0.3, 0.3, 0.7, 1.0):
+                test_x = a_num + delta * factor
                 try:
-                    val = f_lamb(test_x)
+                    raw = expr.subs(var, test_x).evalf()
+                    if not is_finite_real(raw):
+                        ok = False
+                        break
+                    val = float(raw)
                     if abs(val - L_num) >= epsilon:
                         ok = False
                         break
                 except Exception:
-                    pass
+                    ok = False
+                    break
             if ok:
+                found = True
                 break
-            delta /= 1.4
+            delta /= 1.35
+
+        if not found:
+            return {
+                "success": False,
+                "error": "Не удалось подобрать δ-окрестность для заданного ε.",
+            }
 
         delta = max(delta, 1e-6)
 
@@ -494,7 +623,7 @@ def compute_epsilon_delta(
             "delta": round(delta, 5),
             "corridor_y": [round(L_num - epsilon, 4), round(L_num + epsilon, 4)],
             "corridor_x": [round(a_num - delta, 4), round(a_num + delta, 4)],
-            "status": "Условие |f(x) - L| < ε строго выполняется во всей δ-окрестности!",
+            "status": "Условие |f(x) - L| < ε строго выполняется во всей проколотой δ-окрестности!",
         }
     except Exception as e:
         return {"success": False, "error": str(e)}
@@ -506,23 +635,38 @@ def evaluate_point_live(
     point: sp.Expr,
     x_val: float,
 ) -> Dict[str, Any]:
-    """
-    Evaluates function value f(x) and live proximity to limit L for tactile exploration slider.
-    """
     try:
-        L = sp.limit(expr, var, point)
-        L_str = format_sym(L)
-        L_num = float(L.evalf()) if L not in (sp.oo, -sp.oo, sp.zoo, sp.nan) else None
         a_num = float(point.evalf()) if point not in (sp.oo, -sp.oo) else 0.0
-
         dx = x_val - a_num
-        f_val = expr.subs(var, x_val)
 
-        if f_val in (sp.zoo, sp.nan):
-            fx_display = "Не определено (выколотая точка)"
+        if point in (sp.oo, -sp.oo):
+            L = safe_limit(expr, var, point)
+        else:
+            side = "+" if dx >= 0 else "-"
+            L = safe_limit(expr, var, point, side)
+
+        L_str = format_sym(L)
+        L_num = float(L.evalf()) if is_finite_real(L) else None
+
+        if point not in (sp.oo, -sp.oo) and abs(dx) < 1e-12:
+            raw_pt = expr.subs(var, point)
+            if not is_finite_real(raw_pt):
+                return {
+                    "success": True,
+                    "x": round(x_val, 5),
+                    "dx": 0.0,
+                    "fx": "Не определено (выколотая точка)",
+                    "diff": "—",
+                    "limit": L_str,
+                }
+
+        f_val = expr.subs(var, x_val).evalf()
+
+        if not is_finite_real(f_val):
+            fx_display = "Не определено (вне ОДЗ / выколота)"
             diff_str = "—"
         else:
-            val_float = float(f_val.evalf())
+            val_float = float(f_val)
             fx_display = f"{val_float:.6g}"
             if L_num is not None:
                 diff = abs(val_float - L_num)
@@ -548,52 +692,49 @@ def deconstruct_indeterminacy(
     point: sp.Expr,
     indet: Optional[str],
 ) -> Dict[str, Any]:
-    """
-    Provides pedagogical deconstruction and diagnosis of why naive substitution fails.
-    """
     if not indet:
         return {
             "has_indet": False,
             "title": "Неопределенность отсутствует",
-            "diagnosis": "Функция определена в заданной точке или вычисляется прямой подстановкой без противоречий.",
-            "recommendation": "Используйте свойства непрерывности элементарных функций.",
+            "diagnosis": "Функция определена в заданной точке или предел вычисляется аналитически без неопределенностей.",
+            "recommendation": "Используйте свойства непрерывности элементарных функций и односторонние пределы.",
         }
 
     diagnoses = {
         "[0 / 0]": {
             "title": "Неопределенность вида [ 0 / 0 ]",
-            "diagnosis": "Числитель обращается в 0 и знаменатель обращается в 0. Прямая подстановка невозможна, так как деление нуля на ноль не определено в вещественном анализе.",
+            "diagnosis": "Числитель и знаменатель одновременно стремятся к 0. Прямая подстановка невозможна, так как отношение двух бесконечно малых зависит от скорости их стремления к нулю.",
             "recommendation": "1) Разложение на множители и сокращение; 2) Первый замечательный предел и эквивалентности (sin x ~ x); 3) Правило Лопиталя; 4) Формула Тейлора.",
         },
         "[∞ / ∞]": {
             "title": "Неопределенность вида [ ∞ / ∞ ]",
-            "diagnosis": "И числитель, и знаменатель стремятся к бесконечности. Результат зависит от того, какая функция растет быстрее (порядки роста: логарифм << полином << экспонента).",
+            "diagnosis": "И числитель, и знаменатель стремятся к бесконечности. Результат зависит от сравнения порядков роста функций (логарифм << степенная << показательная).",
             "recommendation": "1) Вынесение старшей степени переменной за скобки; 2) Правило Лопиталя; 3) Асимптотическое сравнение функций.",
         },
         "[1^∞]": {
             "title": "Неопределенность вида [ 1^∞ ]",
-            "diagnosis": "Основание стремится к 1, а показатель — к бесконечности. Это классическая конкуренция между единицей (стремящейся сохранить значение 1) и бесконечной степенью.",
+            "diagnosis": "Основание стремится к 1, а показатель — к бесконечности. Возникает конкуренция между единицей в основании и бесконечным ростом степени.",
             "recommendation": "Сведение ко Второму замечательному пределу по формуле: lim u(x)^v(x) = exp( lim (u(x) - 1) · v(x) ).",
         },
         "[0 · ∞]": {
             "title": "Неопределенность вида [ 0 · ∞ ]",
-            "diagnosis": "Произведение бесконечно малой величины на бесконечно большую. Нельзя заранее сказать, какая тенденция перевесит.",
-            "recommendation": "Преобразование в [0/0] или [∞/∞] путем переноса одного из сомножителей в знаменатель: f(x)·g(x) = f(x) / (1/g(x)).",
+            "diagnosis": "Произведение бесконечно малой величины на бесконечно большую.",
+            "recommendation": "Преобразование в дробь вида [0/0] или [∞/∞] путем переноса одного из сомножителей в знаменатель: f(x)·g(x) = f(x) / (1/g(x)).",
         },
         "[∞ - ∞]": {
             "title": "Неопределенность вида [ ∞ - ∞ ]",
-            "diagnosis": "Разность двух бесконечно больших величин одинакового знака. Прямое вычитание бесконечностей бессмысленно.",
-            "recommendation": "Приведение дробей к общему знаменателю или домножение на сопряженное выражение для раскрытия иррациональностей.",
+            "diagnosis": "Разность двух бесконечно больших величин одного знака.",
+            "recommendation": "Приведение дробей к общему знаменателю или домножение и деление на сопряженное выражение для избавления от корней.",
         },
         "[0^0]": {
             "title": "Неопределенность вида [ 0^0 ]",
-            "diagnosis": "Нулевое основание стремится обнулить степень, а нулевой показатель стремится дать 1.",
-            "recommendation": "Логарифмирование предела: y = f(x)^g(x) => ln y = g(x)·ln(f(x)) [сведение к [0·∞]].",
+            "diagnosis": "Нулевое основание стремится обнулить степень, а нулевой показатель стремится обратить выражение в 1.",
+            "recommendation": "Логарифмирование предела: y = f(x)^g(x) => ln y = g(x)·ln(f(x)) со сведением к [0·∞].",
         },
         "[∞^0]": {
             "title": "Неопределенность вида [ ∞^0 ]",
-            "diagnosis": "Бесконечное основание в нулевой степени.",
-            "recommendation": "Логарифмирование предела: ln y = g(x)·ln(f(x)).",
+            "diagnosis": "Бесконечно растущее основание в бесконечно малой степени.",
+            "recommendation": "Переход к основному логарифмическому тождеству: f(x)^g(x) = exp(g(x)·ln(f(x))).",
         },
     }
 
@@ -619,17 +760,13 @@ def get_alternative_methods(
     indet: Optional[str],
     result: Any,
 ) -> List[Dict[str, str]]:
-    """
-    Generates comparison of up to 3 alternative solution paths:
-    1. L'Hopital's Rule (быстрый способ)
-    2. Remarkable Limits / Equivalences (классический университетский способ)
-    3. Taylor Series Expansion (академический / асимптотический способ)
-    """
+    if result is None:
+        return []
+
     methods = []
     res_str = format_sym(result)
     num, den = sp.fraction(expr)
 
-    # Method 1: L'Hopital
     if den != 1 and indet in ("[0 / 0]", "[∞ / ∞]"):
         try:
             num_diff = sp.diff(num, var)
@@ -641,27 +778,25 @@ def get_alternative_methods(
                     f"Так как предел представляет собой неопределенность {indet}, дифференцируем числитель и знаменатель:\n\n"
                     f"1. Производная числителя: ({format_sym(num)})' = {format_sym(num_diff)}\n"
                     f"2. Производная знаменателя: ({format_sym(den)})' = {format_sym(den_diff)}\n"
-                    f"3. Новое отношение производных: {format_sym(num_diff)} / ({format_sym(den_diff)})\n"
+                    f"3. Новое отношение производных: ({format_sym(num_diff)}) / ({format_sym(den_diff)})\n"
                     f"4. Предел отношения равен: {res_str}"
                 ),
             })
         except Exception:
             pass
 
-    # Method 2: Equivalences / Remarkable limits
     methods.append({
         "name": "📐 Классический способ (Замечательные пределы и эквивалентности)",
         "badge": "Classical",
         "desc": (
             "Классический вузовский подход без использования производных (рекомендуется строгими преподавателями):\n\n"
-            f"1. Используем таблицу эквивалентных бесконечно малых при стремлении {var.name} к точке;\n"
-            f"2. Заменяем тригонометрические или показательные блоки на линейные эквиваленты;\n"
-            f"3. Сокращаем одинаковые сомножители в числителе и знаменателе;\n"
+            f"1. Используем таблицу эквивалентных бесконечно малых при стремлении {var.name} → {format_sym(point)};\n"
+            "2. Заменяем тригонометрические, логарифмические или показательные выражения на эквивалентные;\n"
+            "3. Сокращаем общие множители в числителе и знаменателе;\n"
             f"4. Получаем искомое значение: {res_str}"
         ),
     })
 
-    # Method 3: Taylor Series
     if point not in (sp.oo, -sp.oo):
         try:
             series_exp = sp.series(expr, var, point, n=4).removeO()
@@ -671,7 +806,7 @@ def get_alternative_methods(
                 "desc": (
                     f"Разложение функции по формуле Тейлора в окрестности {var.name} = {format_sym(point)}:\n\n"
                     f"f({var.name}) = {format_sym(series_exp)} + o(({var.name} - {format_sym(point)})³)\n\n"
-                    f"Старшие бесконечно малые отбрасываются, остаётся главный член разложения, равный {res_str}."
+                    f"Отбрасывая слагаемые высшего порядка малости, получаем главный член: {res_str}."
                 ),
             })
         except Exception:
@@ -688,9 +823,6 @@ def generate_latex(
     result: Any,
     indet: Optional[str] = None,
 ) -> str:
-    """
-    Generates clean, publish-ready LaTeX code for copy-pasting into reports or homework.
-    """
     try:
         pt_latex = sp.latex(point)
         dir_suffix = ""
@@ -700,14 +832,34 @@ def generate_latex(
             dir_suffix = "^-"
 
         expr_latex = sp.latex(expr)
-        res_latex = sp.latex(result)
+        res_latex = "\\text{не существует}" if result is None else sp.latex(result)
 
         latex = f"\\lim_{{{var.name} \\to {pt_latex}{dir_suffix}}} \\left( {expr_latex} \\right) = {res_latex}"
         if indet:
-            latex += f" \\quad \\left[ {indet.replace('/', '\\div')} \\right]"
+            indet_clean = indet.replace("/", "\\div")
+            latex += f" \\quad \\left[ {indet_clean} \\right]"
         return latex
     except Exception:
         return f"\\lim_{{{var.name} \\to {format_sym(point)}}} ({format_sym(expr)}) = {format_sym(result)}"
+
+
+def check_answers_equivalent(user_ans: str, correct_ans: str) -> bool:
+    u_clean = user_ans.strip().lower().replace(" ", "")
+    c_clean = correct_ans.strip().lower().replace(" ", "")
+    if not u_clean:
+        return False
+    if u_clean == c_clean:
+        return True
+    try:
+        u_expr = parse_math(user_ans)
+        c_expr = parse_math(correct_ans)
+        if sp.simplify(u_expr - c_expr) == 0:
+            return True
+        if abs(float(u_expr.evalf()) - float(c_expr.evalf())) < 1e-6:
+            return True
+    except Exception:
+        pass
+    return False
 
 
 def get_practice_problems(
@@ -715,26 +867,23 @@ def get_practice_problems(
     expr_str: str,
     var_str: str = "x",
 ) -> List[Dict[str, str]]:
-    """
-    Returns 3 curated similar practice problems for student knowledge reinforcement.
-    """
     if indet == "[0 / 0]":
         return [
             {"expr": "sin(3*x)/x", "point": "0", "answer": "3", "tip": "Используйте первый замечательный предел: sin(kx)/x → k"},
-            {"expr": "(1 - cos(x))/x^2", "point": "0", "answer": "1/2", "tip": "Замените 1 - cos(x) на 2*sin^2(x/2)"},
+            {"expr": "(1 - cos(x))/x^2", "point": "0", "answer": "1/2", "tip": "Используйте эквивалентность 1 - cos(x) ~ x²/2"},
             {"expr": "(x^2 - 9)/(x - 3)", "point": "3", "answer": "6", "tip": "Разложите числитель как разность квадратов (x-3)(x+3)"},
         ]
     elif indet == "[∞ / ∞]":
         return [
-            {"expr": "(2*x^2 + 3*x)/(5*x^2 - 1)", "point": "oo", "answer": "2/5", "tip": "Вынесите старшую степень x^2 за скобки"},
+            {"expr": "(2*x^2 + 3*x)/(5*x^2 - 1)", "point": "oo", "answer": "2/5", "tip": "Вынесите старшую степень x² за скобки"},
             {"expr": "(x^3 + 1)/(4*x^3 + x)", "point": "oo", "answer": "1/4", "tip": "Сравните коэффициенты при старших степенях"},
             {"expr": "(3*x + 5)/(x^2 + 1)", "point": "oo", "answer": "0", "tip": "Степень знаменателя больше степени числителя"},
         ]
     elif indet == "[1^∞]":
         return [
-            {"expr": "(1 + 2/x)^x", "point": "oo", "answer": "e^2", "tip": "Формула второго замечательного предела: lim (1 + k/x)^x = e^k"},
+            {"expr": "(1 + 2/x)^x", "point": "oo", "answer": "e^2", "tip": "Второй замечательный предел: lim (1 + k/x)^x = e^k"},
             {"expr": "(1 + 3*x)^(1/x)", "point": "0", "answer": "e^3", "tip": "Второй замечательный предел в нуле: lim (1 + kx)^(1/x) = e^k"},
-            {"expr": "((x + 1)/(x - 1))^x", "point": "oo", "answer": "e^2", "tip": "Преобразуйте (x+1)/(x-1) = 1 + 2/(x-1)"},
+            {"expr": "((x + 1)/(x - 1))^x", "point": "oo", "answer": "e^2", "tip": "Выделите целую часть: (x+1)/(x-1) = 1 + 2/(x-1)"},
         ]
     else:
         return [
@@ -750,9 +899,6 @@ def solve_limit(
     point_str: str = "0",
     direction: str = "+-",
 ) -> Dict[str, Any]:
-    """
-    Main solver interface with comprehensive educational and analytical metadata.
-    """
     try:
         full_parsed = parse_full_limit(expr_str)
         if full_parsed:
@@ -767,52 +913,59 @@ def solve_limit(
         expr = parse_math(expr_str, var)
         point = parse_math(point_str, var)
 
-        # Compute limit
-        dir_arg = direction if direction in ("+", "-") else "+-"
-        limit_val = sp.limit(expr, var, point, dir=dir_arg)
-
-        # Numeric approximation
-        numeric_str = None
-        try:
-            if limit_val not in (sp.oo, -sp.oo, sp.zoo, sp.nan):
-                num_val = float(limit_val.evalf())
-                if not (math.isnan(num_val) or math.isinf(num_val)):
-                    numeric_str = f"≈ {num_val:.6g}"
-        except Exception:
-            pass
-
-        # Left and Right limits
+        left_lim = None
+        right_lim = None
         left_lim_str = None
         right_lim_str = None
+
+        if point not in (sp.oo, -sp.oo):
+            try:
+                left_lim = sp.limit(expr, var, point, dir="-")
+                left_lim_str = format_sym(left_lim)
+            except Exception:
+                pass
+
+            try:
+                right_lim = sp.limit(expr, var, point, dir="+")
+                right_lim_str = format_sym(right_lim)
+            except Exception:
+                pass
+
+        dir_arg = direction if direction in ("+", "-") else "+-"
+        limit_val = safe_limit(expr, var, point, dir_arg)
+
+        numeric_str = None
         try:
-            left_lim = sp.limit(expr, var, point, dir="-")
-            left_lim_str = format_sym(left_lim)
+            if is_finite_real(limit_val):
+                num_val = float(limit_val.evalf())
+                if not (math.isnan(num_val) or math.isinf(num_val)):
+                    if abs(num_val - round(num_val)) > 1e-9:
+                        numeric_str = f"≈ {num_val:.6g}"
         except Exception:
             pass
 
-        try:
-            right_lim = sp.limit(expr, var, point, dir="+")
-            right_lim_str = format_sym(right_lim)
-        except Exception:
-            pass
-
-        indet = detect_indeterminacy(expr, var, point)
-        steps = generate_steps(expr, var, point, direction, limit_val, indet)
+        indet = detect_indeterminacy(expr, var, point, dir_arg)
+        steps = generate_steps(expr, var, point, dir_arg, limit_val, indet, left_lim, right_lim)
         table = compute_neighborhood_table(expr, var, point)
 
-        # Innovative features
         discontinuity = classify_discontinuity(expr, var, point)
         diagnosis = deconstruct_indeterminacy(expr, var, point, indet)
         methods = get_alternative_methods(expr, var, point, indet, limit_val)
-        latex = generate_latex(expr, var, point, direction, limit_val, indet)
+        latex = generate_latex(expr, var, point, dir_arg, limit_val, indet)
         practice_problems = get_practice_problems(indet, expr_str, var_name)
         epsilon_delta = compute_epsilon_delta(expr, var, point, 0.05)
 
-        dir_label = "Двусторонний (x → x₀)"
-        if direction == "+":
-            dir_label = "Правосторонний (x → x₀⁺)"
-        elif direction == "-":
-            dir_label = "Левосторонний (x → x₀⁻)"
+        dir_label = f"Двусторонний ({var_name} → {var_name}₀)"
+        if dir_arg == "+":
+            dir_label = f"Правосторонний ({var_name} → {var_name}₀⁺)"
+        elif dir_arg == "-":
+            dir_label = f"Левосторонний ({var_name} → {var_name}₀⁻)"
+
+        res_display = (
+            f"Не существует ({left_lim_str} ≠ {right_lim_str})"
+            if limit_val is None and left_lim_str and right_lim_str
+            else format_sym(limit_val)
+        )
 
         return {
             "success": True,
@@ -820,8 +973,8 @@ def solve_limit(
             "var": var_name,
             "point_display": format_sym(point),
             "dir_label": dir_label,
-            "direction": direction,
-            "result_display": format_sym(limit_val),
+            "direction": dir_arg,
+            "result_display": res_display,
             "numeric_display": numeric_str,
             "indeterminacy": indet,
             "left_limit": left_lim_str,
@@ -839,12 +992,12 @@ def solve_limit(
 
     except Exception as e:
         err_msg = str(e)
-        if "mismatched parentheses" in err_msg.lower() or "unexpected EOF" in err_msg.lower():
+        if "mismatched parentheses" in err_msg.lower() or "unexpected eof" in err_msg.lower():
             user_error = "Проверьте парность скобок (возможно, не закрыта открывающая скобка)."
         elif "invalid syntax" in err_msg.lower():
             user_error = "Синтаксическая ошибка. Проверьте правильность расстановки знаков операций (*, +, -, /)."
         else:
-            user_error = f"Ошибка вычисления: {err_msg}"
+            user_error = f"Ошибка разбора выражения: {err_msg}"
 
         return {
             "success": False,
