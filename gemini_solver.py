@@ -13,18 +13,98 @@ import httpx
 
 
 GEMINI_MODELS = [
-    ("gemini-2.5-flash", "Gemini 2.5 Flash (Сбалансированный и бесплатный)"),
-    ("gemini-2.5-flash-lite", "Gemini 2.5 Flash-Lite (Максимальная скорость ответа)"),
-    ("gemini-2.5-pro", "Gemini 2.5 Pro (Флагманский глубокий математический анализ)"),
+    ("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (Быстрая и экономичная)"),
+    ("gemini-3.8-flash", "Gemini 3.8 Flash (Продвинутый анализ)"),
+    ("gemini-4-hydrogen", "Gemini 4 Hydrogen (Новейшая модель)"),
 ]
 
-DEFAULT_MODEL = "gemini-2.5-flash"
-FALLBACK_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
 
 
 def _normalize_model(model: str) -> str:
     valid_ids = {m[0] for m in GEMINI_MODELS} | set(FALLBACK_MODELS)
     return model if model in valid_ids else DEFAULT_MODEL
+
+
+def _response_text(data: dict) -> tuple[Optional[str], Optional[str]]:
+    candidates = data.get("candidates") or []
+    for candidate in candidates:
+        content = candidate.get("content") or {}
+        parts = content.get("parts") or []
+        text = "".join(
+            part.get("text", "")
+            for part in parts
+            if isinstance(part, dict) and not part.get("thought")
+        ).strip()
+        if text:
+            return text, None
+
+    feedback = data.get("promptFeedback") or {}
+    reason = feedback.get("blockReason")
+    if reason:
+        return None, f"Запрос заблокирован фильтром Gemini: {reason}."
+    for candidate in candidates:
+        reason = candidate.get("finishReason")
+        if reason and reason != "STOP":
+            return None, f"Gemini не вернул текст (причина: {reason})."
+    return None, "Gemini вернул пустой ответ."
+
+
+def _generate_content(
+    payload: dict,
+    api_key: str,
+    model: str,
+    timeout: float,
+) -> tuple[Optional[str], Optional[str], Optional[int]]:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    try:
+        with httpx.Client(timeout=timeout) as client:
+            response = client.post(
+                url,
+                json=payload,
+                headers={"x-goog-api-key": api_key.strip()},
+            )
+    except httpx.TimeoutException:
+        return None, f"Таймаут соединения с {model}.", None
+    except httpx.RequestError as exc:
+        return None, f"Ошибка подключения к {model}: {exc}", None
+
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+
+    if response.status_code != 200:
+        api_error = data.get("error", {}) if isinstance(data, dict) else {}
+        message = api_error.get("message") or response.text[:300] or "Неизвестная ошибка API."
+        return None, f"Ошибка Gemini API ({response.status_code}): {message}", response.status_code
+
+    if not isinstance(data, dict):
+        return None, "Gemini вернул ответ в неожиданном формате.", None
+    text, error = _response_text(data)
+    return text, error, None
+
+
+def _generate_with_fallback(
+    payload: dict,
+    api_key: str,
+    model: str,
+    timeout: float,
+) -> tuple[Optional[str], Optional[str], Optional[str]]:
+    models_to_try = [_normalize_model(model)]
+    models_to_try.extend(m for m in FALLBACK_MODELS if m not in models_to_try)
+    last_error = ""
+
+    for target_model in models_to_try:
+        text, error, status_code = _generate_content(payload, api_key, target_model, timeout)
+        if text:
+            return text, target_model, None
+        last_error = error or "Gemini вернул пустой ответ."
+        if status_code is not None and status_code not in (404, 429, 500, 502, 503, 504):
+            return None, None, last_error
+
+    return None, None, last_error
 
 
 def build_math_prompt(expr: str, var: str, point: str, direction: str) -> str:
@@ -77,78 +157,17 @@ def solve_limit_with_gemini(
         }
 
     prompt = build_math_prompt(expr, var, point, direction)
-    norm_model = _normalize_model(model)
-
-    models_to_try = [norm_model]
-    for fb in FALLBACK_MODELS:
-        if fb not in models_to_try:
-            models_to_try.append(fb)
-
-    last_error = ""
-
-    for target_model in models_to_try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={api_key.strip()}"
-        payload = {
-            "contents": [
-                {
-                    "parts": [
-                        {"text": prompt}
-                    ]
-                }
-            ],
-            "generationConfig": {
-                "temperature": 0.2,
-                "maxOutputTokens": 2800,
-            }
-        }
-
-        try:
-            with httpx.Client(timeout=timeout) as client:
-                response = client.post(url, json=payload)
-
-            if response.status_code == 200:
-                data = response.json()
-                try:
-                    candidates = data.get("candidates", [])
-                    if candidates and "content" in candidates[0]:
-                        parts = candidates[0]["content"].get("parts", [])
-                        if parts and "text" in parts[0]:
-                            return {
-                                "success": True,
-                                "text": parts[0]["text"],
-                                "model": target_model,
-                            }
-                except Exception as parse_err:
-                    last_error = f"Ошибка парсинга ответа: {parse_err}"
-                    continue
-
-            elif response.status_code == 404:
-                last_error = f"Модель {target_model} недоступна (404). Пробуем резервную..."
-                continue
-            elif response.status_code in (429, 503):
-                last_error = f"Сервер Gemini перегружен ({response.status_code}) на {target_model}. Пробуем резервную модель..."
-                continue
-            elif response.status_code in (400, 403):
-                err_data = response.json().get("error", {})
-                msg = err_data.get("message", "Неверный запрос или ключ API.")
-                return {
-                    "success": False,
-                    "error": f"Ошибка Gemini API ({response.status_code}): {msg}",
-                }
-            else:
-                last_error = f"Ошибка Gemini API (код {response.status_code}): {response.text[:200]}"
-                continue
-
-        except httpx.TimeoutException:
-            last_error = f"Таймаут соединения с {target_model}. Пробуем более быструю модель..."
-            continue
-        except Exception as e:
-            last_error = f"Ошибка подключения к {target_model}: {str(e)}"
-            continue
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.2, "maxOutputTokens": 2800},
+    }
+    text, used_model, error = _generate_with_fallback(payload, api_key, model, timeout)
+    if text:
+        return {"success": True, "text": text, "model": used_model}
 
     return {
         "success": False,
-        "error": f"Не удалось получить ответ от Gemini API. Причина: {last_error}",
+        "error": f"Не удалось получить ответ от Gemini API. Причина: {error}",
     }
 
 
@@ -209,52 +228,34 @@ def recognize_limit_from_image(
         }
     }
 
-    norm_model = _normalize_model(model)
-    models_to_try = [norm_model]
-    for fb in FALLBACK_MODELS:
-        if fb not in models_to_try:
-            models_to_try.append(fb)
-
-    last_error = ""
-    for target_model in models_to_try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={api_key.strip()}"
+    payload["generationConfig"]["responseMimeType"] = "application/json"
+    raw_text, used_model, error = _generate_with_fallback(payload, api_key, model, timeout)
+    if raw_text:
         try:
-            with httpx.Client(timeout=timeout) as client:
-                resp = client.post(url, json=payload)
+            parsed_json = json.loads(raw_text)
+        except json.JSONDecodeError:
+            match = re.search(r"\{[^{}]*\"expr\"[^{}]*\}", raw_text, re.DOTALL)
+            if not match:
+                return {"success": False, "error": "Gemini вернул ответ не в формате JSON."}
+            try:
+                parsed_json = json.loads(match.group(0))
+            except json.JSONDecodeError as exc:
+                return {"success": False, "error": f"Не удалось разобрать JSON от Gemini: {exc}"}
 
-            if resp.status_code == 200:
-                data = resp.json()
-                candidates = data.get("candidates", [])
-                if candidates and "content" in candidates[0]:
-                    parts = candidates[0]["content"].get("parts", [])
-                    if parts and "text" in parts[0]:
-                        raw_text = parts[0]["text"]
-                        m = re.search(r"\{[^{}]*\"expr\"[^{}]*\}", raw_text, re.DOTALL)
-                        if m:
-                            parsed_json = json.loads(m.group(0))
-                            return {
-                                "success": True,
-                                "expr": str(parsed_json.get("expr", "")).strip(),
-                                "var": str(parsed_json.get("var", "x")).strip() or "x",
-                                "point": str(parsed_json.get("point", "0")).strip() or "0",
-                                "direction": str(parsed_json.get("direction", "+-")).strip() or "+-",
-                                "model": target_model,
-                            }
-                        else:
-                            last_error = "Модель не смогла разобрать формулу в JSON."
-            elif resp.status_code in (404, 429, 503):
-                last_error = f"Модель {target_model} занята ({resp.status_code})."
-                continue
-            else:
-                last_error = f"Ошибка Gemini API: {resp.status_code}"
-                continue
-        except Exception as e:
-            last_error = str(e)
-            continue
+        if not isinstance(parsed_json, dict) or not parsed_json.get("expr"):
+            return {"success": False, "error": "В ответе Gemini отсутствует распознанная формула."}
+        return {
+            "success": True,
+            "expr": str(parsed_json.get("expr", "")).strip(),
+            "var": str(parsed_json.get("var", "x")).strip() or "x",
+            "point": str(parsed_json.get("point", "0")).strip() or "0",
+            "direction": str(parsed_json.get("direction", "+-")).strip() or "+-",
+            "model": used_model,
+        }
 
     return {
         "success": False,
-        "error": f"Не удалось распознать предел на изображении: {last_error}",
+        "error": f"Не удалось распознать предел на изображении: {error}",
     }
 
 
@@ -291,39 +292,11 @@ lim ({var} → {point}) [ {expr} ]
 3. Дай студенту подсказку, как исправить эту строчку и продвинуться к верному ответу.
 4. Отвечай кратко, понятно и ободряюще на русском языке в Markdown."""
 
-    norm_model = _normalize_model(model)
-    models_to_try = [norm_model]
-    for fb in FALLBACK_MODELS:
-        if fb not in models_to_try:
-            models_to_try.append(fb)
-
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200},
     }
-
-    last_error = ""
-    for target_model in models_to_try:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{target_model}:generateContent?key={api_key.strip()}"
-        try:
-            with httpx.Client(timeout=timeout) as client:
-                resp = client.post(url, json=payload)
-            if resp.status_code == 200:
-                candidates = resp.json().get("candidates", [])
-                if candidates and "content" in candidates[0]:
-                    return {
-                        "success": True,
-                        "review": candidates[0]["content"]["parts"][0]["text"],
-                        "model": target_model,
-                    }
-            elif resp.status_code in (404, 429, 503):
-                last_error = f"Модель {target_model} занята ({resp.status_code})."
-                continue
-            else:
-                last_error = f"Ошибка ответа Gemini: {resp.status_code}"
-                continue
-        except Exception as e:
-            last_error = str(e)
-            continue
-
-    return {"success": False, "error": f"Ошибка проверки решения: {last_error}"}
+    text, used_model, error = _generate_with_fallback(payload, api_key, model, timeout)
+    if text:
+        return {"success": True, "review": text, "model": used_model}
+    return {"success": False, "error": f"Ошибка проверки решения: {error}"}

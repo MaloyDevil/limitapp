@@ -56,7 +56,7 @@ jobs:
 
       - name: Build Android APK via Flet
         run: |
-          flet build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.1 --build-number 171 --yes -v || python -m flet.cli build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.1 --build-number 171 --yes -v
+          flet build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.2 --build-number 172 --yes -v || python -m flet.cli build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.2 --build-number 172 --yes -v
 
       - name: Search and Collect Generated APKs
         run: |
@@ -76,31 +76,21 @@ jobs:
 
       - name: Publish Official GitHub Release
         uses: softprops/action-gh-release@v2
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/')
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.7.1' }}
-          name: "LimitApp Studio AI Pro v1.7.1 (White-Screen Fix & Result Rendering Release)"
+          tag_name: ${{ github.ref_name }}
+          name: "LimitApp v1.7.2 — Gemini API Fix"
           body: |
-            ## 🍏 LimitApp Studio AI Pro v1.7.1 для Android
+            ## LimitApp v1.7.2
 
-            🛠️ **Критическое исправление вывода результатов и рендера Flutter (фикс белого экрана)!**
+            ### Исправления Gemini API
+            - Переключены на актуальные модели Gemini; добавлен переход на резервную модель при временной недоступности.
+            - API-ключ передаётся безопаснее — через заголовок запроса.
+            - Унифицирован разбор ответов для решения пределов, проверки решения и распознавания формул на фото.
+            - Для распознавания формул включён структурированный JSON-ответ.
 
-            ---
-            ### ✅ Что исправлено в v1.7.1:
-
-            1. **Исправлен белый экран при выводе решения предела**:
-               - Устранена ошибка Flutter layout `WrapParentData / FlexParentData` в заголовке карточки результата (а также в справочнике и истории).
-               - Устранена ошибка типа `DataTable.data_row_color` при построении таблицы сходимости — таблицы переведены на нативные тёмные `Container`-сетки без сбоев и горизонтального обрезания.
-               - Удалены проблемные `ft.ExpansionTile` и `ft.Card` / `ERROR_CONTAINER` из вывода результатов, заменённые на тёмные интерактивные карточки Apple Studio Glass.
-
-            2. **Стабильность модальных окон и Gemini AI**:
-               - Исправлена рекурсия в `open_modal` / `close_modal` для диалогов настроек и OCR.
-               - Обновлён список моделей Gemini AI (`gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro`) и улучшено тёмное оформление `Markdown`.
-               - Улучшен математический движок (`safe_limit`, обработка односторонних разрывов и `AccumBounds`).
-
-            ---
-            ### 📥 Установка:
-            Скачайте прикрепленный файл `.apk` ниже в разделе **Assets** и установите на Android-смартфон.
+            ### Установка
+            Скачайте APK из Assets ниже и установите на Android-смартфон.
           draft: false
           prerelease: false
           make_latest: true
