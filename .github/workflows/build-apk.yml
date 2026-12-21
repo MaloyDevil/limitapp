@@ -56,7 +56,7 @@ jobs:
 
       - name: Build Android APK via Flet
         run: |
-          flet build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.2 --build-number 172 --yes -v || python -m flet.cli build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.7.2 --build-number 172 --yes -v
+          flet build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.8.0 --build-number 180 --yes -v || python -m flet.cli build apk --project limitapp --product "LimitApp" --org com.syrok.limitapp --android-adaptive-icon-background "#0d1838" --build-version 1.8.0 --build-number 180 --yes -v
 
       - name: Search and Collect Generated APKs
         run: |
@@ -79,11 +79,11 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         with:
           tag_name: ${{ github.ref_name }}
-          name: "LimitApp v1.7.2 — Gemini API Fix"
+          name: "LimitApp v1.8.0 — Studio UI & Gemini Fix"
           body: |
-            ## LimitApp v1.7.2
+            ## LimitApp v1.8.0
 
-            ### Исправления Gemini API
+            ### Исправления интерфейса и Gemini API
             - Переключены на актуальные модели Gemini; добавлен переход на резервную модель при временной недоступности.
             - API-ключ передаётся безопаснее — через заголовок запроса.
             - Унифицирован разбор ответов для решения пределов, проверки решения и распознавания формул на фото.

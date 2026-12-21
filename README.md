@@ -3,7 +3,7 @@
 <p align="center">
   <img src="icon.png" width="128" alt="LimitApp Icon" /><br/><br/>
   <a href="https://github.com/MaloyDevil/limitapp/releases/latest">
-    <img src="https://img.shields.io/badge/📱_Скачать_Android_APK-v1.7.1-success?style=for-the-badge&logo=android&logoColor=white" alt="Скачать APK" />
+    <img src="https://img.shields.io/badge/📱_Скачать_Android_APK-v1.8.0-success?style=for-the-badge&logo=android&logoColor=white" alt="Скачать APK" />
   </a>
   <a href="https://github.com/MaloyDevil/limitapp/releases">
     <img src="https://img.shields.io/badge/📦_Все_Релизы-GitHub-blue?style=for-the-badge&logo=github&logoColor=white" alt="Релизы" />
@@ -14,11 +14,11 @@
 
 > **Создатель:** Нарницкий Роман  
 > **Никнейм:** Syrok  
-> **Версия:** 1.7.1 AI Tutor & Visual Explorer Pro  
+> **Версия:** 1.8.0 Studio UI & Gemini Fix
 
 ---
 
-## ✨ Ключевые возможности v1.7.1
+## ✨ Ключевые возможности v1.8.0
 
 ### 1. 📷 Ввод примера по фото (OCR через Gemini Vision)
 - Сфотографируйте рукописный или печатный пример из тетради или учебника.

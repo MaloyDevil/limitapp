@@ -2,7 +2,7 @@
 LimitApp - Мобильный калькулятор и умный интерактивный репетитор по математическому анализу
 Создатель: Нарницкий Роман (никнейм Syrok)
 Стек: Python, SymPy, Flet (Material 3 / Flutter Engine), Google Gemini API
-Версия: 1.7.1 (White-Screen & Result Rendering Fix, Apple Studio Glass)
+Версия: 1.8.0 (Studio UI Redesign)
 """
 
 import sys
@@ -24,6 +24,39 @@ ICON_ICO = os.path.join(_base_dir, "icon.ico") if os.path.exists(os.path.join(_b
 ICON_PATH = ICON_PNG if os.path.exists(ICON_PNG) else (ICON_ICO if os.path.exists(ICON_ICO) else "")
 
 CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".limitapp_config.json")
+
+# Centralized Deep Obsidian Studio Palette
+PALETTE = {
+    "bg": "#090D16",
+    "card": "#111827",
+    "surface": "#162032",
+    "surface_alt": "#1B2840",
+    "border": "#22304A",
+    "border_strong": "#334155",
+    "primary": "#2563EB",
+    "primary_soft": "#172554",
+    "accent": "#38BDF8",
+    "accent_soft": "#0C2548",
+    "indigo": "#818CF8",
+    "indigo_soft": "#1E1B4B",
+    "success": "#10B981",
+    "success_soft": "#064E3B",
+    "warning": "#F59E0B",
+    "warning_soft": "#451A03",
+    "danger": "#EF4444",
+    "danger_soft": "#3B0D14",
+    "purple": "#A78BFA",
+    "purple_soft": "#2E1065",
+    "text": "#F8FAFC",
+    "text_secondary": "#CBD5E1",
+    "text_muted": "#94A3B8",
+}
+
+
+class _DirState:
+    """Lightweight state holder for limit direction (replaces redundant Dropdown)."""
+    def __init__(self, value: str = "+-"):
+        self.value = value
 
 
 class LimitApp:
@@ -64,43 +97,43 @@ class LimitApp:
                 pass
 
         dark_color_scheme = ft.ColorScheme(
-            primary="#2563EB",
+            primary=PALETTE["primary"],
             on_primary=ft.Colors.WHITE,
             primary_container="#1D4ED8",
             on_primary_container="#EFF6FF",
-            secondary="#38BDF8",
+            secondary=PALETTE["accent"],
             on_secondary=ft.Colors.BLACK,
-            secondary_container="#1E2B44",
-            on_secondary_container="#F8FAFC",
-            tertiary="#818CF8",
+            secondary_container=PALETTE["surface_alt"],
+            on_secondary_container=PALETTE["text"],
+            tertiary=PALETTE["indigo"],
             on_tertiary=ft.Colors.WHITE,
             tertiary_container="#312E81",
             on_tertiary_container="#E0E7FF",
-            error="#EF4444",
+            error=PALETTE["danger"],
             on_error=ft.Colors.WHITE,
-            error_container="#450A0A",
+            error_container=PALETTE["danger_soft"],
             on_error_container="#FCA5A5",
-            surface="#111827",
-            on_surface="#F8FAFC",
-            surface_bright="#1E2B44",
-            surface_dim="#0B0F19",
-            surface_container="#162032",
+            surface=PALETTE["card"],
+            on_surface=PALETTE["text"],
+            surface_bright=PALETTE["surface_alt"],
+            surface_dim=PALETTE["bg"],
+            surface_container=PALETTE["surface"],
             surface_container_low="#0E1522",
-            surface_container_lowest="#0B0F19",
-            surface_container_high="#1E2B44",
+            surface_container_lowest=PALETTE["bg"],
+            surface_container_high=PALETTE["surface_alt"],
             surface_container_highest="#283A5E",
-            on_surface_variant="#94A3B8",
-            outline="#223049",
+            on_surface_variant=PALETTE["text_muted"],
+            outline=PALETTE["border"],
             outline_variant="#1A2538",
             surface_tint=ft.Colors.TRANSPARENT,
         )
 
         self.page.theme_mode = ft.ThemeMode.DARK
         self.page.padding = 0
-        self.page.bgcolor = "#0B0F19"
+        self.page.bgcolor = PALETTE["bg"]
         if getattr(self.page, "views", None):
             try:
-                self.page.views[0].bgcolor = "#0B0F19"
+                self.page.views[0].bgcolor = PALETTE["bg"]
                 self.page.views[0].padding = 0
             except Exception:
                 pass
@@ -109,35 +142,35 @@ class LimitApp:
             color_scheme=dark_color_scheme,
             visual_density=ft.VisualDensity.COMPACT,
             use_material3=True,
-            scaffold_bgcolor="#0B0F19",
-            card_bgcolor="#111827",
-            canvas_color="#0B0F19",
-            divider_color="#1E293B",
-            card_theme=ft.CardTheme(color="#111827", elevation=0),
+            scaffold_bgcolor=PALETTE["bg"],
+            card_bgcolor=PALETTE["card"],
+            canvas_color=PALETTE["bg"],
+            divider_color=PALETTE["border"],
+            card_theme=ft.CardTheme(color=PALETTE["card"], elevation=0),
             dialog_theme=ft.DialogTheme(
-                bgcolor="#111827",
-                title_text_style=ft.TextStyle(color="#F8FAFC", size=16, weight=ft.FontWeight.BOLD),
-                content_text_style=ft.TextStyle(color="#CBD5E1", size=13),
+                bgcolor=PALETTE["card"],
+                title_text_style=ft.TextStyle(color=PALETTE["text"], size=16, weight=ft.FontWeight.BOLD),
+                content_text_style=ft.TextStyle(color=PALETTE["text_secondary"], size=13),
             ),
             text_theme=ft.TextTheme(
-                body_large=ft.TextStyle(color="#F8FAFC"),
-                body_medium=ft.TextStyle(color="#F8FAFC"),
-                body_small=ft.TextStyle(color="#CBD5E1"),
+                body_large=ft.TextStyle(color=PALETTE["text"]),
+                body_medium=ft.TextStyle(color=PALETTE["text"]),
+                body_small=ft.TextStyle(color=PALETTE["text_secondary"]),
             ),
             snackbar_theme=ft.SnackBarTheme(
-                bgcolor="#1E293B",
-                content_text_style=ft.TextStyle(color="#F8FAFC"),
+                bgcolor=PALETTE["surface_alt"],
+                content_text_style=ft.TextStyle(color=PALETTE["text"]),
             ),
-            divider_theme=ft.DividerTheme(color="#1E293B", thickness=0.5),
+            divider_theme=ft.DividerTheme(color=PALETTE["border"], thickness=0.6),
             expansion_tile_theme=ft.ExpansionTileTheme(
-                bgcolor="#162032",
-                collapsed_bgcolor="#162032",
-                text_color="#F8FAFC",
-                icon_color="#38BDF8",
+                bgcolor=PALETTE["surface"],
+                collapsed_bgcolor=PALETTE["surface"],
+                text_color=PALETTE["text"],
+                icon_color=PALETTE["accent"],
             ),
             data_table_theme=ft.DataTableTheme(
-                heading_row_color="#1E2B44",
-                data_row_color="#111827",
+                heading_row_color=PALETTE["surface_alt"],
+                data_row_color=PALETTE["card"],
             ),
         )
         self.page.theme = ft.Theme(**_theme_kwargs)
@@ -161,10 +194,10 @@ class LimitApp:
 
         # Live Math preview label
         self.live_preview_text = ft.Text(
-            "lim (x → 0) [ sin(x)/x ]",
-            size=14,
+            "lim (x → 0)  [ sin(x)/x ]",
+            size=16,
             weight=ft.FontWeight.BOLD,
-            color=ft.Colors.PRIMARY,
+            color=PALETTE["accent"],
             no_wrap=True,
             overflow=ft.TextOverflow.ELLIPSIS,
         )
@@ -178,8 +211,9 @@ class LimitApp:
             prefix_icon=ft.Icons.FUNCTIONS_ROUNDED,
             border=ft.OutlineInputBorder(border_radius=12),
             dense=True,
-            bgcolor="#162032",
-            border_color="#334155",
+            bgcolor=PALETTE["surface"],
+            text_style=ft.TextStyle(color=PALETTE["text"], size=14, weight=ft.FontWeight.W_600),
+            label_style=ft.TextStyle(color=PALETTE["text_muted"], size=12),
             autofocus=False,
             expand=True,
             on_change=self.on_input_changed,
@@ -189,10 +223,11 @@ class LimitApp:
         self.var_input = ft.TextField(
             label="Перем.",
             value="x",
-            width=72,
+            width=74,
             dense=True,
-            bgcolor="#162032",
-            border_color="#334155",
+            bgcolor=PALETTE["surface"],
+            text_style=ft.TextStyle(color=PALETTE["text"], size=14, weight=ft.FontWeight.BOLD),
+            label_style=ft.TextStyle(color=PALETTE["text_muted"], size=12),
             text_align=ft.TextAlign.CENTER,
             border=ft.OutlineInputBorder(border_radius=12),
             on_change=self.on_input_changed,
@@ -203,36 +238,17 @@ class LimitApp:
             value="0",
             hint_text="0, oo, 1, pi...",
             dense=True,
-            bgcolor="#162032",
-            border_color="#334155",
+            bgcolor=PALETTE["surface"],
+            text_style=ft.TextStyle(color=PALETTE["text"], size=14, weight=ft.FontWeight.W_600),
+            label_style=ft.TextStyle(color=PALETTE["text_muted"], size=12),
             border=ft.OutlineInputBorder(border_radius=12),
-            expand=3,
+            expand=True,
             on_change=self.on_input_changed,
             on_submit=self.on_calculate_click,
         )
 
-        _dd_kwargs = dict(
-            label="Направление",
-            value="+-",
-            dense=True,
-            bgcolor="#162032",
-            filled=True,
-            fill_color="#162032",
-            border_color="#334155",
-            text_style=ft.TextStyle(color="#F8FAFC", size=13),
-            menu_style=ft.MenuStyle(bgcolor="#162032"),
-            border=ft.OutlineInputBorder(border_radius=12),
-            options=[
-                ft.dropdown.Option("+-", "x → x₀ (двусторонний)"),
-                ft.dropdown.Option("+", "x → x₀⁺ (справа)"),
-                ft.dropdown.Option("-", "x → x₀⁻ (слева)"),
-            ],
-            expand=4,
-        )
-        try:
-            self.dir_dropdown = ft.Dropdown(**_dd_kwargs, on_change=self.on_input_changed)
-        except TypeError:
-            self.dir_dropdown = ft.Dropdown(**_dd_kwargs, on_select=self.on_input_changed)
+        # Direction state (controlled by sleek 3-way segmented control)
+        self.dir_dropdown = _DirState("+-")
 
         # Result display container
         self.result_container = ft.Column(spacing=12, visible=False)
@@ -244,13 +260,15 @@ class LimitApp:
             value=0.05,
             divisions=100,
             label="{value}",
+            active_color=PALETTE["accent"],
+            thumb_color=PALETTE["text"],
             on_change=self.on_explorer_slider_change,
         )
-        self.explorer_x_text = ft.Text("x = 0.05", size=13, weight=ft.FontWeight.BOLD)
-        self.explorer_dx_text = ft.Text("Δx = +0.05", size=12, color=ft.Colors.ON_SURFACE_VARIANT)
-        self.explorer_fx_text = ft.Text("f(x) = 0.99958", size=14, weight=ft.FontWeight.BOLD, color=ft.Colors.PRIMARY)
-        self.explorer_diff_text = ft.Text("|f(x) - L| = 0.00042", size=12, color=ft.Colors.GREEN_400)
-        self.explorer_convergence_bar = ft.ProgressBar(value=0.95, color=ft.Colors.GREEN_400, bgcolor="#26334D")
+        self.explorer_x_text = ft.Text("x = 0.05", size=13, weight=ft.FontWeight.BOLD, color=PALETTE["text"])
+        self.explorer_dx_text = ft.Text("Δx = +0.05", size=12, color=PALETTE["text_muted"])
+        self.explorer_fx_text = ft.Text("f(x) = 0.99958", size=14, weight=ft.FontWeight.BOLD, color=PALETTE["accent"])
+        self.explorer_diff_text = ft.Text("|f(x) - L| = 0.00042", size=12, color=PALETTE["success"])
+        self.explorer_convergence_bar = ft.ProgressBar(value=0.95, color=PALETTE["success"], bgcolor=PALETTE["surface_alt"])
 
         # Epsilon-Delta Explorer Controls
         self.eps_slider = ft.Slider(
@@ -259,12 +277,14 @@ class LimitApp:
             value=0.05,
             divisions=29,
             label="{value}",
+            active_color=PALETTE["warning"],
+            thumb_color=PALETTE["text"],
             on_change=self.on_eps_slider_change,
         )
-        self.eps_val_text = ft.Text("ε = 0.05", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_400)
-        self.delta_val_text = ft.Text("Рассчитанный δ = 0.5000", size=13, weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_400)
-        self.corridor_y_text = ft.Text("Коридор по оси Y: [0.95, 1.05]", size=12)
-        self.corridor_x_text = ft.Text("Интервал по оси X: [-0.50, +0.50]", size=12)
+        self.eps_val_text = ft.Text("ε = 0.05", size=13, weight=ft.FontWeight.BOLD, color=PALETTE["accent"])
+        self.delta_val_text = ft.Text("Рассчитанный δ = 0.5000", size=13, weight=ft.FontWeight.BOLD, color=PALETTE["warning"])
+        self.corridor_y_text = ft.Text("Коридор по оси Y: [0.95, 1.05]", size=12, color=PALETTE["text_secondary"])
+        self.corridor_x_text = ft.Text("Интервал по оси X: [-0.50, +0.50]", size=12, color=PALETTE["text_secondary"])
 
         # Tab views
         self.calc_view = self.build_calculator_view()
@@ -280,85 +300,69 @@ class LimitApp:
         self.content_container = ft.Container(
             content=self.calc_view,
             expand=True,
-            padding=ft.Padding.symmetric(horizontal=12, vertical=10),
-            bgcolor="#0B0F19",
-        )
-
-        # Mobile Bottom Navigation Bar (5 distinct tabs)
-        self.nav_bar = ft.NavigationBar(
-            selected_index=0,
-            bgcolor="#111827",
-            indicator_color="#312E81",
-            on_change=self.on_nav_change,
-            destinations=[
-                ft.NavigationBarDestination(
-                    icon=ft.Icons.CALCULATE_OUTLINED,
-                    selected_icon=ft.Icons.CALCULATE,
-                    label="Кальк",
-                ),
-                ft.NavigationBarDestination(
-                    icon=ft.Icons.INSIGHTS_OUTLINED,
-                    selected_icon=ft.Icons.INSIGHTS,
-                    label="График",
-                ),
-                ft.NavigationBarDestination(
-                    icon=ft.Icons.SCHOOL_OUTLINED,
-                    selected_icon=ft.Icons.SCHOOL,
-                    label="Репетитор",
-                ),
-                ft.NavigationBarDestination(
-                    icon=ft.Icons.MENU_BOOK_OUTLINED,
-                    selected_icon=ft.Icons.MENU_BOOK,
-                    label="Теория",
-                ),
-                ft.NavigationBarDestination(
-                    icon=ft.Icons.HISTORY_OUTLINED,
-                    selected_icon=ft.Icons.HISTORY,
-                    label="История",
-                ),
-            ],
-        )
-
-        # App Bar
-        self.theme_btn = ft.IconButton(
-            icon=ft.Icons.LIGHT_MODE,
-            tooltip="Сменить тему оформления",
-            on_click=self.toggle_theme,
+            padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+            bgcolor=PALETTE["bg"],
         )
 
         leading_control = (
             ft.Container(
                 content=ft.Image(
                     src=ICON_PNG,
-                    width=28,
-                    height=28,
+                    width=26,
+                    height=26,
                     fit=ft.BoxFit.CONTAIN,
                 ),
-                bgcolor=ft.Colors.INDIGO_900,
-                border_radius=8,
+                bgcolor=PALETTE["accent_soft"],
+                border=ft.Border.all(1, PALETTE["border"]),
+                border_radius=10,
                 padding=3,
                 width=34,
                 height=34,
                 alignment=ft.Alignment.CENTER,
             )
             if os.path.exists(ICON_PNG)
-            else ft.Icon(ft.Icons.ALL_INCLUSIVE, color=ft.Colors.AMBER_400)
+            else ft.Container(
+                content=ft.Icon(ft.Icons.ALL_INCLUSIVE, color=PALETTE["accent"], size=20),
+                bgcolor=PALETTE["accent_soft"],
+                border_radius=10,
+                width=34,
+                height=34,
+                alignment=ft.Alignment.CENTER,
+            )
         )
 
-        # Apple Studio Glass AppBar
+        def appbar_icon_btn(icon, tooltip, on_click, color=PALETTE["text_secondary"]):
+            return ft.Container(
+                content=ft.IconButton(
+                    icon=icon,
+                    icon_size=18,
+                    icon_color=color,
+                    tooltip=tooltip,
+                    on_click=on_click,
+                ),
+                bgcolor=PALETTE["card"],
+                border=ft.Border.all(0.8, PALETTE["border"]),
+                border_radius=10,
+                width=36,
+                height=36,
+                alignment=ft.Alignment.CENTER,
+                margin=ft.Margin.only(right=6),
+            )
+
+        # Studio Glass AppBar
         self.app_bar = ft.AppBar(
             leading=ft.Container(
                 content=leading_control,
                 padding=ft.Padding.only(left=12, top=6, bottom=6),
             ),
-            title_spacing=4,
+            title_spacing=6,
             title=ft.Row(
                 spacing=8,
                 controls=[
-                    ft.Text("LimitApp", weight=ft.FontWeight.W_800, size=18, color="#F8FAFC"),
+                    ft.Text("LimitApp", weight=ft.FontWeight.W_800, size=18, color=PALETTE["text"]),
                     ft.Container(
-                        content=ft.Text("STUDIO", size=9, weight=ft.FontWeight.BOLD, color="#38BDF8"),
-                        bgcolor="#0C2548",
+                        content=ft.Text("STUDIO", size=9, weight=ft.FontWeight.BOLD, color=PALETTE["accent"]),
+                        bgcolor=PALETTE["accent_soft"],
                         border=ft.Border.all(0.8, "#1D4ED8"),
                         padding=ft.Padding.symmetric(horizontal=6, vertical=2),
                         border_radius=6,
@@ -367,42 +371,30 @@ class LimitApp:
                 tight=True,
             ),
             actions=[
-                ft.Container(
-                    content=ft.IconButton(
-                        icon=ft.Icons.CASINO_ROUNDED,
-                        icon_size=18,
-                        icon_color="#94A3B8",
-                        tooltip="Случайный пример",
-                        on_click=self.load_random_example,
-                    ),
-                    padding=ft.Padding.only(right=2),
-                ),
-                ft.Container(
-                    content=ft.IconButton(
-                        icon=ft.Icons.CAMERA_ALT_ROUNDED,
-                        icon_size=18,
-                        icon_color="#94A3B8",
-                        tooltip="Ввод по фото (OCR)",
-                        on_click=self.open_photo_input_dialog,
-                    ),
-                    padding=ft.Padding.only(right=2),
-                ),
+                appbar_icon_btn(ft.Icons.CASINO_ROUNDED, "Случайный пример", self.load_random_example),
+                appbar_icon_btn(ft.Icons.CAMERA_ALT_ROUNDED, "Ввод по фото (OCR)", self.open_photo_input_dialog),
                 ft.Container(
                     content=ft.IconButton(
                         icon=ft.Icons.TUNE_ROUNDED,
                         icon_size=18,
-                        icon_color="#94A3B8",
+                        icon_color=PALETTE["accent"],
                         tooltip="Настройки Gemini AI",
                         on_click=self.open_gemini_settings,
                     ),
-                    padding=ft.Padding.only(right=8),
+                    bgcolor=PALETTE["card"],
+                    border=ft.Border.all(0.8, PALETTE["border"]),
+                    border_radius=10,
+                    width=36,
+                    height=36,
+                    alignment=ft.Alignment.CENTER,
+                    margin=ft.Margin.only(right=12),
                 ),
             ],
-            bgcolor="#0B0F19",
+            bgcolor=PALETTE["bg"],
             elevation=0,
         )
 
-        # Build Apple Studio Floating Frosted Dock
+        # Build Floating Frosted Dock
         self.floating_dock = self.build_floating_dock()
 
         self.page.appbar = self.app_bar
@@ -416,6 +408,47 @@ class LimitApp:
             spacing=0,
         )
         self.page.add(self.page_layout)
+
+    # -------------------------------------------------------------
+    # UI Helper Builders
+    # -------------------------------------------------------------
+    def section_header(self, icon, title: str, icon_color: str = PALETTE["accent"], badge_bg: str = PALETTE["accent_soft"], trailing=None) -> ft.Control:
+        left = ft.Row(
+            controls=[
+                ft.Container(
+                    content=ft.Icon(icon, color=icon_color, size=16),
+                    bgcolor=badge_bg,
+                    border_radius=8,
+                    width=28,
+                    height=28,
+                    alignment=ft.Alignment.CENTER,
+                ),
+                ft.Text(title, weight=ft.FontWeight.BOLD, size=14, color=PALETTE["text"], expand=True),
+            ],
+            spacing=10,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            expand=True,
+        )
+        if trailing is None:
+            return left
+        return ft.Row(
+            controls=[left, trailing],
+            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+            vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            spacing=8,
+        )
+
+    def dark_md_stylesheet(self) -> ft.MarkdownStyleSheet:
+        return ft.MarkdownStyleSheet(
+            p_text_style=ft.TextStyle(color=PALETTE["text_secondary"], size=13),
+            h1_text_style=ft.TextStyle(color=PALETTE["text"], size=17, weight=ft.FontWeight.BOLD),
+            h2_text_style=ft.TextStyle(color=PALETTE["accent"], size=15, weight=ft.FontWeight.BOLD),
+            h3_text_style=ft.TextStyle(color="#93C5FD", size=14, weight=ft.FontWeight.BOLD),
+            strong_text_style=ft.TextStyle(color=PALETTE["text"], weight=ft.FontWeight.BOLD),
+            code_text_style=ft.TextStyle(color=PALETTE["accent"], bgcolor=PALETTE["surface"], size=12),
+            list_bullet_text_style=ft.TextStyle(color=PALETTE["accent"], size=13),
+            blockquote_text_style=ft.TextStyle(color=PALETTE["text_secondary"], italic=True),
+        )
 
     # -------------------------------------------------------------
     # Configuration / Gemini API key storage
@@ -497,6 +530,7 @@ class LimitApp:
             value=self.gemini_api_key,
             password=True,
             can_reveal_password=True,
+            bgcolor=PALETTE["surface"],
             border=ft.OutlineInputBorder(border_radius=12),
             prefix_icon=ft.Icons.KEY,
             hint_text="AIzaSy...",
@@ -506,11 +540,11 @@ class LimitApp:
         model_dropdown = ft.Dropdown(
             label="Модель нейросети",
             value=self.gemini_model or gemini_solver.DEFAULT_MODEL,
-            bgcolor="#162032",
+            bgcolor=PALETTE["surface"],
             filled=True,
-            fill_color="#162032",
-            text_style=ft.TextStyle(color="#F8FAFC", size=13),
-            menu_style=ft.MenuStyle(bgcolor="#162032"),
+            fill_color=PALETTE["surface"],
+            text_style=ft.TextStyle(color=PALETTE["text"], size=13),
+            menu_style=ft.MenuStyle(bgcolor=PALETTE["surface"]),
             border=ft.OutlineInputBorder(border_radius=12),
             options=[ft.dropdown.Option(m_id, m_label) for m_id, m_label in gemini_solver.GEMINI_MODELS],
         )
@@ -527,12 +561,12 @@ class LimitApp:
             test_key = (api_field.value or "").strip()
             if not test_key:
                 status_text.value = "⚠️ Введите ключ для проверки"
-                status_text.color = ft.Colors.AMBER_400
+                status_text.color = PALETTE["warning"]
                 self.page.update()
                 return
 
             status_text.value = "⏳ Проверка подключения к Gemini API..."
-            status_text.color = ft.Colors.PRIMARY
+            status_text.color = PALETTE["accent"]
             self.page.update()
 
             def test_worker():
@@ -547,11 +581,11 @@ class LimitApp:
                 )
                 if res["success"]:
                     status_text.value = f"✅ Ключ активен! Модель: {res.get('model', 'Gemini')}"
-                    status_text.color = ft.Colors.GREEN_400
+                    status_text.color = PALETTE["success"]
                 else:
                     err = res.get("error", "Ошибка соединения")
                     status_text.value = f"❌ {err}"
-                    status_text.color = ft.Colors.RED_400
+                    status_text.color = PALETTE["danger"]
                 self.page.update()
 
             self.page.run_thread(test_worker)
@@ -567,30 +601,22 @@ class LimitApp:
             self.close_modal()
 
         dialog = ft.AlertDialog(
-            bgcolor="#111827",
-            title=ft.Row(
-                controls=[
-                    ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.AMBER_400, size=22),
-                    ft.Text("Настройки Gemini AI", weight=ft.FontWeight.BOLD, size=16, color="#F8FAFC"),
-                ],
-                spacing=8,
-                tight=True,
-            ),
+            bgcolor=PALETTE["card"],
+            title=self.section_header(ft.Icons.AUTO_AWESOME, "Настройки Gemini AI", PALETTE["warning"], PALETTE["warning_soft"]),
             scrollable=True,
             content=ft.Container(
                 content=ft.Column(
                     controls=[
                         ft.Text(
-                            "Для автоматического решения пределов с подробным объяснением теорем "
-                            "и распознавания формул по фото используется официальный бесплатный API Google Gemini.",
+                            "Для подробного объяснения теорем и распознавания формул по фото используется бесплатный API Google Gemini.",
                             size=12,
-                            color=ft.Colors.ON_SURFACE_VARIANT,
+                            color=PALETTE["text_muted"],
                         ),
                         api_field,
                         ft.FilledTonalButton(
                             content=ft.Row(
                                 controls=[
-                                    ft.Icon(ft.Icons.OPEN_IN_NEW, size=16),
+                                    ft.Icon(ft.Icons.OPEN_IN_NEW, size=15),
                                     ft.Text("Получить бесплатный ключ (AI Studio)", size=12),
                                 ],
                                 spacing=6,
@@ -632,22 +658,14 @@ class LimitApp:
     # -------------------------------------------------------------
     # Navigation & General Handlers
     # -------------------------------------------------------------
-    def toggle_theme(self, e):
-        if self.page.theme_mode == ft.ThemeMode.DARK:
-            self.page.theme_mode = ft.ThemeMode.LIGHT
-            self.theme_btn.icon = ft.Icons.DARK_MODE
-        else:
-            self.page.theme_mode = ft.ThemeMode.DARK
-            self.theme_btn.icon = ft.Icons.LIGHT_MODE
-        self.page.update()
-
     def show_toast(self, message: str):
         snack = ft.SnackBar(
-            content=ft.Text(message, size=13, weight=ft.FontWeight.W_500),
+            content=ft.Text(message, size=13, weight=ft.FontWeight.W_500, color=PALETTE["text"]),
+            bgcolor=PALETTE["surface_alt"],
             behavior=ft.SnackBarBehavior.FLOATING,
             show_close_icon=True,
-            duration=2500,
-            shape=ft.RoundedRectangleBorder(radius=10),
+            duration=2400,
+            shape=ft.RoundedRectangleBorder(radius=12),
         )
         try:
             if hasattr(self.page, "open"):
@@ -662,7 +680,7 @@ class LimitApp:
             pass
 
     # -------------------------------------------------------------
-    # Apple Studio Floating Frosted Dock Navigation
+    # Floating Frosted Dock Navigation
     # -------------------------------------------------------------
     def build_floating_dock(self) -> ft.Control:
         self.dock_items_row = ft.Row(
@@ -674,23 +692,23 @@ class LimitApp:
 
         dock_card = ft.Container(
             content=self.dock_items_row,
-            bgcolor="#101726",
-            border=ft.Border.all(width=1, color="#22324F"),
-            border_radius=26,
+            bgcolor="#101829",
+            border=ft.Border.all(width=1, color=PALETTE["border"]),
+            border_radius=24,
             padding=ft.Padding.symmetric(horizontal=6, vertical=6),
             shadow=ft.BoxShadow(
                 spread_radius=1,
-                blur_radius=20,
-                color="#99000000",
-                offset=ft.Offset(0, 4),
+                blur_radius=24,
+                color="#B3000000",
+                offset=ft.Offset(0, 6),
             ),
         )
 
         return ft.Container(
             content=dock_card,
             alignment=ft.Alignment.CENTER,
-            padding=ft.Padding.only(left=12, right=12, bottom=10, top=2),
-            bgcolor="#0B0F19",
+            padding=ft.Padding.only(left=12, right=12, bottom=10, top=4),
+            bgcolor=PALETTE["bg"],
         )
 
     def update_dock_ui(self):
@@ -709,15 +727,15 @@ class LimitApp:
                 item = ft.Container(
                     content=ft.Row(
                         controls=[
-                            ft.Icon(icon, color=ft.Colors.WHITE, size=18),
+                            ft.Icon(icon, color=ft.Colors.WHITE, size=17),
                             ft.Text(label, color=ft.Colors.WHITE, size=11, weight=ft.FontWeight.BOLD),
                         ],
                         spacing=5,
                         alignment=ft.MainAxisAlignment.CENTER,
                         tight=True,
                     ),
-                    bgcolor="#2563EB",
-                    border_radius=20,
+                    bgcolor=PALETTE["primary"],
+                    border_radius=18,
                     padding=ft.Padding.symmetric(horizontal=12, vertical=8),
                     ink=True,
                     on_click=lambda e, idx=i: self.switch_dock_tab(idx),
@@ -726,8 +744,8 @@ class LimitApp:
                 item = ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Icon(icon, color="#94A3B8", size=18),
-                            ft.Text(label, color="#94A3B8", size=9, weight=ft.FontWeight.W_500),
+                            ft.Icon(icon, color=PALETTE["text_muted"], size=18),
+                            ft.Text(label, color=PALETTE["text_muted"], size=9, weight=ft.FontWeight.W_500),
                         ],
                         spacing=2,
                         alignment=ft.MainAxisAlignment.CENTER,
@@ -735,7 +753,7 @@ class LimitApp:
                         tight=True,
                     ),
                     padding=ft.Padding.symmetric(horizontal=8, vertical=4),
-                    border_radius=16,
+                    border_radius=14,
                     ink=True,
                     on_click=lambda e, idx=i: self.switch_dock_tab(idx),
                 )
@@ -746,8 +764,6 @@ class LimitApp:
 
     def switch_dock_tab(self, idx: int):
         self.current_tab_idx = idx
-        if hasattr(self, "nav_bar"):
-            self.nav_bar.selected_index = idx
         self.update_dock_ui()
         if idx == 0:
             self.content_container.content = self.calc_view
@@ -761,10 +777,6 @@ class LimitApp:
             self.content_container.content = self.build_history_view()
         self.page.update()
 
-    def on_nav_change(self, e):
-        idx = self.nav_bar.selected_index if hasattr(self, "nav_bar") else 0
-        self.switch_dock_tab(idx)
-
     def on_input_changed(self, e=None):
         self.update_live_preview()
         self.update_chip_highlights()
@@ -775,12 +787,7 @@ class LimitApp:
         pt = (self.point_input.value or "0").strip()
         d = self.dir_dropdown.value or "+-"
 
-        d_str = ""
-        if d == "+":
-            d_str = "⁺"
-        elif d == "-":
-            d_str = "⁻"
-
+        d_str = "⁺" if d == "+" else ("⁻" if d == "-" else "")
         pt_display = pt.replace("oo", "∞").replace("pi", "π")
         self.live_preview_text.value = f"lim ({var} → {pt_display}{d_str})  [ {expr} ]"
         try:
@@ -795,24 +802,23 @@ class LimitApp:
 
         for v, container in self.var_chip_widgets.items():
             is_active = (cur_var == v)
-            container.bgcolor = ft.Colors.PRIMARY_CONTAINER if is_active else "#1E293B"
-            container.border = ft.Border.all(1.2 if is_active else 0.8, ft.Colors.PRIMARY if is_active else "#334155")
+            container.bgcolor = PALETTE["primary"] if is_active else PALETTE["surface"]
+            container.border = ft.Border.all(1, PALETTE["accent"] if is_active else PALETTE["border"])
             if hasattr(container.content, "color"):
-                container.content.color = ft.Colors.ON_PRIMARY_CONTAINER if is_active else ft.Colors.ON_SURFACE
+                container.content.color = ft.Colors.WHITE if is_active else PALETTE["text_secondary"]
 
         for p_val, container in self.point_chip_widgets.items():
             is_active = (cur_pt == p_val)
-            container.bgcolor = ft.Colors.PRIMARY_CONTAINER if is_active else "#1E293B"
-            container.border = ft.Border.all(1.2 if is_active else 0.8, ft.Colors.PRIMARY if is_active else "#334155")
+            container.bgcolor = PALETTE["primary"] if is_active else PALETTE["surface"]
+            container.border = ft.Border.all(1, PALETTE["accent"] if is_active else PALETTE["border"])
             if hasattr(container.content, "color"):
-                container.content.color = ft.Colors.ON_PRIMARY_CONTAINER if is_active else ft.Colors.ON_SURFACE
+                container.content.color = ft.Colors.WHITE if is_active else PALETTE["text_secondary"]
 
         for d_val, container in self.dir_chip_widgets.items():
             is_active = (cur_dir == d_val)
-            container.bgcolor = ft.Colors.PRIMARY_CONTAINER if is_active else "#1E293B"
-            container.border = ft.Border.all(1.2 if is_active else 0.8, ft.Colors.PRIMARY if is_active else "#334155")
+            container.bgcolor = PALETTE["primary"] if is_active else ft.Colors.TRANSPARENT
             if hasattr(container.content, "color"):
-                container.content.color = ft.Colors.ON_PRIMARY_CONTAINER if is_active else ft.Colors.ON_SURFACE
+                container.content.color = ft.Colors.WHITE if is_active else PALETTE["text_muted"]
 
         try:
             self.page.update()
@@ -852,15 +858,6 @@ class LimitApp:
         else:
             self.expr_input.value = (self.expr_input.value or "") + sym
         self.update_live_preview()
-
-    def apply_template(self, expr_template: str, var="x", point="0", direction="+-"):
-        self.expr_input.value = expr_template
-        self.var_input.value = var
-        self.point_input.value = point
-        self.dir_dropdown.value = direction
-        self.update_live_preview()
-        self.update_chip_highlights()
-        self.show_toast(f"Шаблон вставлен: {expr_template}")
 
     def select_variable(self, v: str):
         self.var_input.value = v
@@ -902,46 +899,52 @@ class LimitApp:
         if hasattr(self, "keypad_container"):
             self.keypad_container.visible = self.keypad_visible
         if hasattr(self, "toggle_keypad_label"):
-            self.toggle_keypad_label.value = "⌨️ Клавиши" if not self.keypad_visible else "⌨️ Скрыть"
+            self.toggle_keypad_label.value = "Клавиши" if not self.keypad_visible else "Скрыть"
+        if hasattr(self, "toggle_keypad_icon"):
+            self.toggle_keypad_icon.icon = ft.Icons.KEYBOARD_ROUNDED if not self.keypad_visible else ft.Icons.KEYBOARD_HIDE_ROUNDED
         self.page.update()
 
     def make_key(self, code: str, label: str, ktype: str) -> ft.Control:
         if len(label) >= 6:
-            font_size = 10.0
+            font_size = 10.5
         elif len(label) >= 4:
-            font_size = 11.5
+            font_size = 12.0
         elif len(label) >= 2:
-            font_size = 13.0
+            font_size = 13.5
         else:
-            font_size = 15.5
+            font_size = 16.0
 
+        border_color = PALETTE["border"]
         if ktype == "clear":
-            content = ft.Text(label, weight=ft.FontWeight.BOLD, size=13, color="#FCA5A5", no_wrap=True)
-            bgcolor = "#450A0A"
+            content = ft.Text(label, weight=ft.FontWeight.BOLD, size=14, color="#FCA5A5", no_wrap=True)
+            bgcolor = PALETTE["danger_soft"]
+            border_color = "#7F1D1D"
         elif ktype == "back":
-            content = ft.Icon(ft.Icons.BACKSPACE_OUTLINED, size=18, color="#CBD5E1")
-            bgcolor = "#1E293B"
+            content = ft.Icon(ft.Icons.BACKSPACE_OUTLINED, size=18, color=PALETTE["text_secondary"])
+            bgcolor = PALETTE["surface_alt"]
         elif ktype == "var":
-            content = ft.Text(label, weight=ft.FontWeight.BOLD, italic=True, size=font_size, color="#A5B4FC", no_wrap=True)
-            bgcolor = "#312E81"
+            content = ft.Text(label, weight=ft.FontWeight.BOLD, italic=True, size=font_size, color="#C7D2FE", no_wrap=True)
+            bgcolor = PALETTE["indigo_soft"]
+            border_color = "#3730A3"
         elif ktype == "func":
             content = ft.Text(label, weight=ft.FontWeight.W_600, size=font_size, color="#93C5FD", no_wrap=True)
-            bgcolor = "#1E293B"
+            bgcolor = PALETTE["surface_alt"]
         elif ktype == "num":
-            content = ft.Text(label, weight=ft.FontWeight.BOLD, size=16, color="#F8FAFC", no_wrap=True)
-            bgcolor = "#162032"
+            content = ft.Text(label, weight=ft.FontWeight.BOLD, size=16, color=PALETTE["text"], no_wrap=True)
+            bgcolor = PALETTE["surface"]
         else:  # "op"
-            content = ft.Text(label, weight=ft.FontWeight.BOLD, size=font_size, color="#E2E8F0", no_wrap=True)
-            bgcolor = "#1E293B"
+            content = ft.Text(label, weight=ft.FontWeight.BOLD, size=font_size, color=PALETTE["accent"], no_wrap=True)
+            bgcolor = PALETTE["surface_alt"]
 
         return ft.Container(
             content=content,
             alignment=ft.Alignment.CENTER,
-            height=40,
+            height=44,
             expand=1,
             bgcolor=bgcolor,
-            border_radius=8,
-            padding=ft.Padding.symmetric(horizontal=1),
+            border=ft.Border.all(0.8, border_color),
+            border_radius=10,
+            padding=ft.Padding.symmetric(horizontal=2),
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
             ink=True,
             on_click=lambda e, s=code: self.insert_symbol(s),
@@ -971,51 +974,44 @@ class LimitApp:
             self.on_calculate_click(None)
 
         dialog = ft.AlertDialog(
-            bgcolor="#111827",
-            title=ft.Row(
-                controls=[
-                    ft.Icon(ft.Icons.CAMERA_ALT, color=ft.Colors.AMBER_400, size=22),
-                    ft.Text("Ввод предела по фото (OCR)", weight=ft.FontWeight.BOLD, size=16, color="#F8FAFC"),
-                ],
-                spacing=8,
-                tight=True,
-            ),
+            bgcolor=PALETTE["card"],
+            title=self.section_header(ft.Icons.CAMERA_ALT_ROUNDED, "Ввод предела по фото", PALETTE["warning"], PALETTE["warning_soft"]),
             content=ft.Container(
                 content=ft.Column(
                     controls=[
                         ft.Text(
-                            "Сфотографируйте рукописный или печатный пример из тетради или учебника. "
-                            "Нейросеть Google Gemini Vision автоматически распознает формулу предела и загрузит её в калькулятор.",
+                            "Сфотографируйте рукописный или печатный пример. Gemini Vision распознает формулу и заполнит поля.",
                             size=12,
-                            color=ft.Colors.ON_SURFACE_VARIANT,
+                            color=PALETTE["text_muted"],
                         ),
                         ft.FilledButton(
                             content=ft.Row(
                                 controls=[
                                     ft.Icon(ft.Icons.PHOTO_LIBRARY, size=17),
-                                    ft.Text("Выбрать фото из галереи / файлов", size=13, weight=ft.FontWeight.BOLD),
+                                    ft.Text("Выбрать фото из галереи", size=13, weight=ft.FontWeight.BOLD),
                                 ],
                                 spacing=8,
                                 tight=True,
                             ),
                             style=ft.ButtonStyle(
-                                bgcolor=ft.Colors.INDIGO_600,
-                                padding=ft.Padding.symmetric(vertical=12, horizontal=8),
+                                bgcolor=PALETTE["primary"],
+                                shape=ft.RoundedRectangleBorder(radius=12),
+                                padding=ft.Padding.symmetric(vertical=12, horizontal=12),
                             ),
                             on_click=pick_from_files,
                         ),
-                        ft.Divider(height=1, thickness=0.5),
-                        ft.Text("Или выберите тестовый рукописный образец:", size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE_VARIANT),
+                        ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
+                        ft.Text("Или тестовый образец:", size=11, weight=ft.FontWeight.BOLD, color=PALETTE["text_muted"]),
                         ft.OutlinedButton(
-                            content=ft.Text("Образец 1: lim (x → 0) [ sin(3x)/x ]", size=11),
+                            content=ft.Text("lim (x → 0) [ sin(3x)/x ]", size=12),
                             on_click=lambda ev: pick_sample(ev, "sin(3*x)/x", "x", "0", "+-"),
                         ),
                         ft.OutlinedButton(
-                            content=ft.Text("Образец 2: lim (x → ∞) [ (1 + 1/x)^x ]", size=11),
+                            content=ft.Text("lim (x → ∞) [ (1 + 1/x)^x ]", size=12),
                             on_click=lambda ev: pick_sample(ev, "(1 + 1/x)^x", "x", "oo", "+-"),
                         ),
                         ft.OutlinedButton(
-                            content=ft.Text("Образец 3: lim (x → 0) [ (1 - cos(x))/x^2 ]", size=11),
+                            content=ft.Text("lim (x → 0) [ (1 - cos(x))/x² ]", size=12),
                             on_click=lambda ev: pick_sample(ev, "(1 - cos(x))/x^2", "x", "0", "+-"),
                         ),
                     ],
@@ -1088,52 +1084,10 @@ class LimitApp:
         self.page.run_thread(ocr_worker)
 
     # -------------------------------------------------------------
-    # Calculator View Builder
+    # Calculator View Builder (Clean Studio Layout)
     # -------------------------------------------------------------
     def build_calculator_view(self) -> ft.Control:
-        # 1. Formula Template Quick Chips
-        template_chips_data = [
-            ("a / b", "(x) / (x)", "Дробь"),
-            ("√x", "sqrt(x)", "Корень"),
-            ("xⁿ", "x^(2)", "Степень"),
-            ("|x|", "abs(x)", "Модуль"),
-            ("sin(x)/x", "sin(x)/x", "1-й замечательный"),
-            ("(1+1/x)ˣ", "(1 + 1/x)^x", "2-й замечательный (∞)"),
-            ("(1+x)^(1/x)", "(1 + x)^(1/x)", "2-й замечательный (0)"),
-            ("(eˣ-1)/x", "(exp(x) - 1)/x", "Экспонента"),
-            ("ln(1+x)/x", "ln(1 + x)/x", "Логарифм"),
-            ("(1-cos(x))/x²", "(1 - cos(x))/x^2", "Тригонометрия"),
-            ("tg(x)", "tan(x)", "Тангенс"),
-            ("n!", "n!", "Факториал"),
-        ]
-
-        template_chips = []
-        for label, tmpl, tip in template_chips_data:
-            chip = ft.Container(
-                content=ft.Row(
-                    controls=[
-                        ft.Icon(ft.Icons.AUTO_AWESOME, size=11, color=ft.Colors.AMBER_400),
-                        ft.Text(label, size=12, weight=ft.FontWeight.W_600, color="#F8FAFC", no_wrap=True),
-                    ],
-                    spacing=4,
-                    tight=True,
-                ),
-                padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-                bgcolor="#162032",
-                border_radius=8,
-                tooltip=tip,
-                ink=True,
-                on_click=lambda e, t=tmpl: self.apply_template(t),
-            )
-            template_chips.append(chip)
-
-        template_scroll_row = ft.Row(
-            controls=template_chips,
-            spacing=6,
-            scroll=ft.ScrollMode.ADAPTIVE,
-        )
-
-        # Popular Limits Quick Carousel (1-Tap instant solutions)
+        # Single streamlined Quick Examples Carousel (1-Tap instant solutions)
         quick_popular_data = [
             ("sin(x)/x → 1", "sin(x)/x", "x", "0", "+-"),
             ("(1+1/x)ˣ → e", "(1 + 1/x)^x", "x", "oo", "+-"),
@@ -1156,7 +1110,9 @@ class LimitApp:
                 if hasattr(self, "keypad_container"):
                     self.keypad_container.visible = False
                 if hasattr(self, "toggle_keypad_label"):
-                    self.toggle_keypad_label.value = "⌨️ Клавиши"
+                    self.toggle_keypad_label.value = "Клавиши"
+                if hasattr(self, "toggle_keypad_icon"):
+                    self.toggle_keypad_icon.icon = ft.Icons.KEYBOARD_ROUNDED
             self.update_live_preview()
             self.update_chip_highlights()
             self.on_calculate_click(None)
@@ -1167,15 +1123,15 @@ class LimitApp:
                 ft.Container(
                     content=ft.Row(
                         controls=[
-                            ft.Icon(ft.Icons.AUTO_AWESOME_ROUNDED, size=11, color=ft.Colors.AMBER_400),
-                            ft.Text(badge_lbl, size=11, weight=ft.FontWeight.BOLD, color="#F8FAFC", no_wrap=True),
+                            ft.Icon(ft.Icons.BOLT_ROUNDED, size=13, color=PALETTE["warning"]),
+                            ft.Text(badge_lbl, size=12, weight=ft.FontWeight.W_600, color=PALETTE["text"], no_wrap=True),
                         ],
                         spacing=4,
                         tight=True,
                     ),
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-                    bgcolor="#141E33",
-                    border=ft.Border.all(0.8, "#253759"),
+                    padding=ft.Padding.symmetric(horizontal=11, vertical=7),
+                    bgcolor=PALETTE["surface"],
+                    border=ft.Border.all(0.8, PALETTE["border"]),
                     border_radius=12,
                     ink=True,
                     on_click=lambda e, ex=expr, v=var, p=pt, d=direction: run_quick_limit(e, ex, v, p, d),
@@ -1184,11 +1140,11 @@ class LimitApp:
 
         popular_scroll_row = ft.Row(
             controls=popular_chips,
-            spacing=6,
+            spacing=8,
             scroll=ft.ScrollMode.ADAPTIVE,
         )
 
-        # 2. Keypad Rows
+        # Keypad Rows
         basic_r1 = [("x", "x", "var"), ("n", "n", "var"), ("(", "(", "op"), (")", ")", "op"), ("CLEAR", "C", "clear")]
         basic_r2 = [("7", "7", "num"), ("8", "8", "num"), ("9", "9", "num"), ("/", "÷", "op"), ("BACK", "⌫", "back")]
         basic_r3 = [("4", "4", "num"), ("5", "5", "num"), ("6", "6", "num"), ("*", "×", "op"), ("^", "^", "op")]
@@ -1203,29 +1159,29 @@ class LimitApp:
 
         self.basic_keys_col = ft.Column(
             controls=[
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r1], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r2], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r3], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r4], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r5], spacing=5),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r1], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r2], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r3], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r4], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in basic_r5], spacing=6),
             ],
-            spacing=5,
+            spacing=6,
             visible=True,
         )
 
         self.func_keys_col = ft.Column(
             controls=[
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r1], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r2], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r3], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r4], spacing=5),
-                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r5], spacing=5),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r1], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r2], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r3], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r4], spacing=6),
+                ft.Row(controls=[self.make_key(c, l, t) for c, l, t in func_r5], spacing=6),
             ],
-            spacing=5,
+            spacing=6,
             visible=False,
         )
 
-        # Tab indicator controls
+        # Segmented Keypad Tab Switcher
         self.tab_basic_text = ft.Text("123 / Алгебра", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE)
         self.tab_basic_icon = ft.Icon(ft.Icons.PIN, size=15, color=ft.Colors.WHITE)
         self.tab_basic_btn = ft.Container(
@@ -1236,16 +1192,16 @@ class LimitApp:
                 tight=True,
             ),
             alignment=ft.Alignment.CENTER,
-            padding=ft.Padding.symmetric(vertical=7),
-            bgcolor=ft.Colors.PRIMARY,
-            border_radius=8,
+            padding=ft.Padding.symmetric(vertical=8),
+            bgcolor=PALETTE["primary"],
+            border_radius=9,
             expand=True,
             ink=True,
             on_click=lambda e: self.switch_keypad_tab("basic"),
         )
 
-        self.tab_func_text = ft.Text("f(x) Функции", size=12, weight=ft.FontWeight.W_600, color=ft.Colors.ON_SURFACE_VARIANT)
-        self.tab_func_icon = ft.Icon(ft.Icons.FUNCTIONS, size=15, color=ft.Colors.ON_SURFACE_VARIANT)
+        self.tab_func_text = ft.Text("f(x) Функции", size=12, weight=ft.FontWeight.W_600, color=PALETTE["text_muted"])
+        self.tab_func_icon = ft.Icon(ft.Icons.FUNCTIONS, size=15, color=PALETTE["text_muted"])
         self.tab_func_btn = ft.Container(
             content=ft.Row(
                 controls=[self.tab_func_icon, self.tab_func_text],
@@ -1254,9 +1210,9 @@ class LimitApp:
                 tight=True,
             ),
             alignment=ft.Alignment.CENTER,
-            padding=ft.Padding.symmetric(vertical=7),
+            padding=ft.Padding.symmetric(vertical=8),
             bgcolor=ft.Colors.TRANSPARENT,
-            border_radius=8,
+            border_radius=9,
             expand=True,
             ink=True,
             on_click=lambda e: self.switch_keypad_tab("func"),
@@ -1267,9 +1223,10 @@ class LimitApp:
                 controls=[self.tab_basic_btn, self.tab_func_btn],
                 spacing=4,
             ),
-            bgcolor="#162032",
+            bgcolor=PALETTE["bg"],
+            border=ft.Border.all(0.8, PALETTE["border"]),
             padding=3,
-            border_radius=10,
+            border_radius=12,
         )
 
         self.keypad_container = ft.Container(
@@ -1279,32 +1236,33 @@ class LimitApp:
                     self.basic_keys_col,
                     self.func_keys_col,
                 ],
-                spacing=8,
+                spacing=10,
             ),
-            padding=10,
-            border_radius=14,
-            bgcolor="#111827",
+            padding=12,
+            border_radius=18,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
             visible=self.keypad_visible,
         )
 
-        # 3. Variable selector chips
+        # Variable selector chips
         self.var_chip_widgets.clear()
         var_chips = []
         for v in ["x", "n", "t", "y"]:
-            chip_text = ft.Text(v, size=12, weight=ft.FontWeight.BOLD, italic=True)
+            chip_text = ft.Text(v, size=12, weight=ft.FontWeight.BOLD, italic=True, color=PALETTE["text_secondary"])
             chip = ft.Container(
                 content=chip_text,
-                padding=ft.Padding.symmetric(horizontal=10, vertical=4),
-                bgcolor="#1E293B",
+                padding=ft.Padding.symmetric(horizontal=11, vertical=5),
+                bgcolor=PALETTE["surface"],
                 border_radius=8,
-                border=ft.Border.all(0.8, "#334155"),
+                border=ft.Border.all(1, PALETTE["border"]),
                 ink=True,
                 on_click=lambda e, var_val=v: self.select_variable(var_val),
             )
             self.var_chip_widgets[v] = chip
             var_chips.append(chip)
 
-        # 4. Point chips
+        # Point chips
         self.point_chip_widgets.clear()
         quick_points = [
             ("0", "0"),
@@ -1318,46 +1276,76 @@ class LimitApp:
         ]
         point_chips = []
         for val, label in quick_points:
-            chip_text = ft.Text(label, size=12, weight=ft.FontWeight.W_600)
+            chip_text = ft.Text(label, size=12, weight=ft.FontWeight.W_600, color=PALETTE["text_secondary"])
             chip = ft.Container(
                 content=chip_text,
-                padding=ft.Padding.symmetric(horizontal=9, vertical=4),
-                bgcolor="#1E293B",
+                padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+                bgcolor=PALETTE["surface"],
                 border_radius=8,
-                border=ft.Border.all(0.8, "#334155"),
+                border=ft.Border.all(1, PALETTE["border"]),
                 ink=True,
                 on_click=lambda e, v=val: self.insert_point(v),
             )
             self.point_chip_widgets[val] = chip
             point_chips.append(chip)
 
-        # 5. Direction Chips
+        # Sleek 3-way Segmented Direction Control
         self.dir_chip_widgets.clear()
-        dir_chips = []
+        dir_segments = []
         for d_code, d_label in [("+-", "x → x₀"), ("+", "x → x₀⁺"), ("-", "x → x₀⁻")]:
-            chip_text = ft.Text(d_label, size=11, weight=ft.FontWeight.W_600)
-            chip = ft.Container(
-                content=chip_text,
-                padding=ft.Padding.symmetric(horizontal=8, vertical=4),
-                bgcolor="#1E293B",
-                border_radius=8,
-                border=ft.Border.all(0.8, "#334155"),
+            seg_text = ft.Text(d_label, size=12, weight=ft.FontWeight.W_600, color=PALETTE["text_muted"])
+            seg = ft.Container(
+                content=seg_text,
+                alignment=ft.Alignment.CENTER,
+                padding=ft.Padding.symmetric(vertical=7),
+                border_radius=9,
+                expand=True,
                 ink=True,
                 on_click=lambda e, code=d_code: self.select_direction(code),
             )
-            self.dir_chip_widgets[d_code] = chip
-            dir_chips.append(chip)
+            self.dir_chip_widgets[d_code] = seg
+            dir_segments.append(seg)
 
-        # 6. Primary Action Buttons
-        self.toggle_keypad_label = ft.Text("⌨️ Скрыть", size=11, weight=ft.FontWeight.W_600)
-        self.toggle_keypad_btn = ft.TextButton(
+        direction_segmented = ft.Container(
+            content=ft.Row(controls=dir_segments, spacing=4),
+            bgcolor=PALETTE["bg"],
+            border=ft.Border.all(0.8, PALETTE["border"]),
+            padding=3,
+            border_radius=12,
+        )
+
+        # Compact Utility Controls (Reset & Toggle Keypad)
+        self.toggle_keypad_label = ft.Text("Скрыть", size=11, weight=ft.FontWeight.W_600, color=PALETTE["text_secondary"])
+        self.toggle_keypad_icon = ft.Icon(ft.Icons.KEYBOARD_HIDE_ROUNDED, size=14, color=PALETTE["text_secondary"])
+        self.toggle_keypad_btn = ft.Container(
             content=ft.Row(
-                controls=[ft.Icon(ft.Icons.KEYBOARD_HIDE_ROUNDED, size=14), self.toggle_keypad_label],
-                spacing=3,
+                controls=[self.toggle_keypad_icon, self.toggle_keypad_label],
+                spacing=4,
                 tight=True,
             ),
-            style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=8, vertical=4)),
+            padding=ft.Padding.symmetric(horizontal=9, vertical=5),
+            bgcolor=PALETTE["surface"],
+            border=ft.Border.all(0.8, PALETTE["border"]),
+            border_radius=8,
+            ink=True,
             on_click=self.toggle_keypad,
+        )
+
+        clear_chip_btn = ft.Container(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(ft.Icons.CLEAR_ALL_ROUNDED, size=14, color=PALETTE["text_secondary"]),
+                    ft.Text("Сброс", size=11, weight=ft.FontWeight.W_600, color=PALETTE["text_secondary"]),
+                ],
+                spacing=4,
+                tight=True,
+            ),
+            padding=ft.Padding.symmetric(horizontal=9, vertical=5),
+            bgcolor=PALETTE["surface"],
+            border=ft.Border.all(0.8, PALETTE["border"]),
+            border_radius=8,
+            ink=True,
+            on_click=self.clear_inputs,
         )
 
         def handle_calc_action(e):
@@ -1366,7 +1354,9 @@ class LimitApp:
                 if hasattr(self, "keypad_container"):
                     self.keypad_container.visible = False
                 if hasattr(self, "toggle_keypad_label"):
-                    self.toggle_keypad_label.value = "⌨️ Клавиши"
+                    self.toggle_keypad_label.value = "Клавиши"
+                if hasattr(self, "toggle_keypad_icon"):
+                    self.toggle_keypad_icon.icon = ft.Icons.KEYBOARD_ROUNDED
             self.on_calculate_click(e)
 
         calc_btn = ft.FilledButton(
@@ -1376,11 +1366,12 @@ class LimitApp:
                     ft.Text("Рассчитать предел", weight=ft.FontWeight.BOLD, size=15, color=ft.Colors.WHITE),
                 ],
                 alignment=ft.MainAxisAlignment.CENTER,
+                spacing=6,
                 tight=True,
             ),
             style=ft.ButtonStyle(
-                bgcolor="#2563EB",
-                shape=ft.RoundedRectangleBorder(radius=16),
+                bgcolor=PALETTE["primary"],
+                shape=ft.RoundedRectangleBorder(radius=14),
                 padding=ft.Padding.symmetric(vertical=15),
             ),
             expand=True,
@@ -1390,34 +1381,21 @@ class LimitApp:
         gemini_btn = ft.FilledTonalButton(
             content=ft.Row(
                 controls=[
-                    ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.AMBER_400, size=17),
-                    ft.Text("Объяснение Gemini AI", weight=ft.FontWeight.BOLD, size=13),
+                    ft.Icon(ft.Icons.AUTO_AWESOME, color=PALETTE["warning"], size=17),
+                    ft.Text("Подробное объяснение Gemini AI", weight=ft.FontWeight.BOLD, size=13, color=PALETTE["text"]),
                 ],
                 alignment=ft.MainAxisAlignment.CENTER,
+                spacing=6,
                 tight=True,
             ),
             style=ft.ButtonStyle(
-                shape=ft.RoundedRectangleBorder(radius=12),
-                padding=ft.Padding.symmetric(vertical=12),
+                bgcolor=PALETTE["surface_alt"],
+                shape=ft.RoundedRectangleBorder(radius=14),
+                padding=ft.Padding.symmetric(vertical=13),
             ),
             expand=True,
             tooltip="Решить с подробным объяснением теорем от Google Gemini AI",
             on_click=self.on_gemini_solve_click,
-        )
-
-        gemini_cfg_btn = ft.Container(
-            content=ft.IconButton(
-                icon=ft.Icons.SETTINGS,
-                icon_size=19,
-                tooltip="Настройки Gemini API",
-                on_click=self.open_gemini_settings,
-            ),
-            bgcolor="#26334D",
-            border_radius=12,
-            border=ft.Border.all(1, "#334155"),
-            width=46,
-            height=46,
-            alignment=ft.Alignment.CENTER,
         )
 
         def copy_preview_formula(e):
@@ -1425,11 +1403,18 @@ class LimitApp:
             if val:
                 self.copy_to_clipboard(val, "Формула скопирована! 📋")
 
-        # Live Formula Blackboard Card with instant Copy icon
+        # Hero Live Formula Blackboard Card
         preview_card = ft.Container(
             content=ft.Row(
                 controls=[
-                    ft.Icon(ft.Icons.AUTO_GRAPH_ROUNDED, size=18, color=ft.Colors.INDIGO_ACCENT),
+                    ft.Container(
+                        content=ft.Icon(ft.Icons.FUNCTIONS_ROUNDED, size=16, color=PALETTE["accent"]),
+                        bgcolor=PALETTE["accent_soft"],
+                        border_radius=8,
+                        width=30,
+                        height=30,
+                        alignment=ft.Alignment.CENTER,
+                    ),
                     ft.Container(
                         content=self.live_preview_text,
                         expand=True,
@@ -1437,16 +1422,19 @@ class LimitApp:
                     ft.IconButton(
                         icon=ft.Icons.COPY_ROUNDED,
                         icon_size=16,
+                        icon_color=PALETTE["text_muted"],
                         tooltip="Скопировать формулу",
                         on_click=copy_preview_formula,
                     ),
                 ],
-                spacing=6,
+                spacing=8,
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-            bgcolor="#162032",
-            border_radius=12,
+            padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+            bgcolor=PALETTE["bg"],
+            border=ft.Border.all(1, "#1E3A8A"),
+            border_radius=14,
         )
 
         return ft.ListView(
@@ -1454,131 +1442,78 @@ class LimitApp:
             spacing=12,
             padding=ft.Padding.only(bottom=8),
             controls=[
+                # Quick Popular Examples Strip
+                popular_scroll_row,
+
+                # Main Calculator Input Card
                 ft.Container(
                     content=ft.Column(
-                        spacing=10,
+                        spacing=12,
                         controls=[
-                            # Header with action chips
+                            # Card Top Bar
                             ft.Row(
                                 controls=[
+                                    ft.Text("Ввод предела", size=13, weight=ft.FontWeight.BOLD, color=PALETTE["text_muted"]),
                                     ft.Row(
-                                        controls=[
-                                            ft.Icon(ft.Icons.AUTO_AWESOME, size=15, color=ft.Colors.AMBER_400),
-                                            ft.Text("Шаблоны задач:", size=12, weight=ft.FontWeight.BOLD, color="#94A3B8"),
-                                        ],
-                                        spacing=4,
+                                        controls=[clear_chip_btn, self.toggle_keypad_btn],
+                                        spacing=6,
                                         tight=True,
-                                    ),
-                                    ft.Row(
-                                        controls=[
-                                            ft.TextButton(
-                                                content=ft.Row(
-                                                    [ft.Icon(ft.Icons.CAMERA_ALT_ROUNDED, size=13), ft.Text("Фото", size=11)],
-                                                    spacing=3,
-                                                    tight=True,
-                                                ),
-                                                style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=6, vertical=2)),
-                                                on_click=self.open_photo_input_dialog,
-                                            ),
-                                            ft.TextButton(
-                                                content=ft.Row(
-                                                    [ft.Icon(ft.Icons.CASINO_OUTLINED, size=13), ft.Text("Пример", size=11)],
-                                                    spacing=3,
-                                                    tight=True,
-                                                ),
-                                                style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=6, vertical=2)),
-                                                on_click=self.load_random_example,
-                                            ),
-                                            ft.TextButton(
-                                                content=ft.Row(
-                                                    [ft.Icon(ft.Icons.CLEAR_ALL_ROUNDED, size=13), ft.Text("Сброс", size=11)],
-                                                    spacing=3,
-                                                    tight=True,
-                                                ),
-                                                style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=6, vertical=2)),
-                                                on_click=self.clear_inputs,
-                                            ),
-                                            self.toggle_keypad_btn,
-                                        ],
-                                        spacing=2,
-                                        wrap=True,
                                     ),
                                 ],
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                                wrap=True,
-                                spacing=6,
-                                run_spacing=4,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             ),
 
-                            # Quick Popular Limits Carousel
-                            popular_scroll_row,
-
-                            # Horizontal scrolling template chips
-                            template_scroll_row,
-
-                            # Live Formula Preview Card
+                            # Live Formula Preview Blackboard
                             preview_card,
 
-                            # Input Fields
+                            # Function & Variable Input Fields
                             ft.Row(controls=[self.expr_input, self.var_input], spacing=8),
 
                             # Variable selector chips
                             ft.Row(
                                 controls=[
-                                    ft.Text("Переменная:", size=11, weight=ft.FontWeight.W_600, color=ft.Colors.ON_SURFACE_VARIANT),
+                                    ft.Text("Перем.:", size=11, weight=ft.FontWeight.W_600, color=PALETTE["text_muted"]),
                                     *var_chips,
                                 ],
                                 spacing=6,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 wrap=True,
                             ),
 
-                            ft.Divider(height=1, thickness=0.5),
+                            ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
 
-                            # Limit Parameters (x0, direction)
-                            ft.Text("Точка стремления и знак", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE_VARIANT),
-                            ft.Row(controls=[self.point_input, self.dir_dropdown], spacing=8),
+                            # Point & Direction
+                            ft.Row(controls=[self.point_input], spacing=8),
 
-                            # Point chips
+                            # Quick Point Chips
                             ft.Row(
                                 controls=[
-                                    ft.Text("x₀:", size=12, weight=ft.FontWeight.W_600, color=ft.Colors.ON_SURFACE_VARIANT),
+                                    ft.Text("x₀:", size=12, weight=ft.FontWeight.W_600, color=PALETTE["text_muted"]),
                                     *point_chips,
                                 ],
                                 spacing=6,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 wrap=True,
                             ),
 
-                            # Quick direction chips
-                            ft.Row(
-                                controls=[
-                                    ft.Text("Знак:", size=11, weight=ft.FontWeight.W_600, color=ft.Colors.ON_SURFACE_VARIANT),
-                                    *dir_chips,
-                                ],
-                                spacing=6,
-                                wrap=True,
-                            ),
+                            # 3-Way Segmented Direction Control
+                            direction_segmented,
 
-                            ft.Container(height=2),
-
-                            # Action buttons
+                            # Primary Action Buttons
                             ft.Column(
                                 controls=[
                                     ft.Row(controls=[calc_btn]),
-                                    ft.Row(
-                                        controls=[
-                                            gemini_btn,
-                                            gemini_cfg_btn,
-                                        ],
-                                        spacing=8,
-                                    ),
+                                    ft.Row(controls=[gemini_btn]),
                                 ],
                                 spacing=8,
                             ),
                         ],
                     ),
                     padding=16,
-                    border_radius=16,
-                    bgcolor="#111827",
+                    border_radius=18,
+                    bgcolor=PALETTE["card"],
+                    border=ft.Border.all(1, PALETTE["border"]),
                 ),
 
                 # Touch Mathematical Keypad
@@ -1595,13 +1530,13 @@ class LimitApp:
         self.func_keys_col.visible = (tab_name == "func")
 
         is_basic = (tab_name == "basic")
-        self.tab_basic_btn.bgcolor = ft.Colors.PRIMARY if is_basic else ft.Colors.TRANSPARENT
-        self.tab_basic_text.color = ft.Colors.WHITE if is_basic else ft.Colors.ON_SURFACE_VARIANT
-        self.tab_basic_icon.color = ft.Colors.WHITE if is_basic else ft.Colors.ON_SURFACE_VARIANT
+        self.tab_basic_btn.bgcolor = PALETTE["primary"] if is_basic else ft.Colors.TRANSPARENT
+        self.tab_basic_text.color = ft.Colors.WHITE if is_basic else PALETTE["text_muted"]
+        self.tab_basic_icon.color = ft.Colors.WHITE if is_basic else PALETTE["text_muted"]
 
-        self.tab_func_btn.bgcolor = ft.Colors.PRIMARY if not is_basic else ft.Colors.TRANSPARENT
-        self.tab_func_text.color = ft.Colors.WHITE if not is_basic else ft.Colors.ON_SURFACE_VARIANT
-        self.tab_func_icon.color = ft.Colors.WHITE if not is_basic else ft.Colors.ON_SURFACE_VARIANT
+        self.tab_func_btn.bgcolor = PALETTE["primary"] if not is_basic else ft.Colors.TRANSPARENT
+        self.tab_func_text.color = ft.Colors.WHITE if not is_basic else PALETTE["text_muted"]
+        self.tab_func_icon.color = ft.Colors.WHITE if not is_basic else PALETTE["text_muted"]
 
         self.page.update()
 
@@ -1636,40 +1571,28 @@ class LimitApp:
                 ft.Container(
                     content=ft.Column(
                         controls=[
-                            ft.Row(
-                                controls=[
-                                    ft.Icon(ft.Icons.ERROR_OUTLINE, color="#F87171", size=20),
-                                    ft.Text(
-                                        "Не удалось вычислить предел аналитически",
-                                        weight=ft.FontWeight.BOLD,
-                                        color="#FCA5A5",
-                                        size=14,
-                                        expand=True,
-                                    ),
-                                ],
-                                spacing=8,
-                            ),
-                            ft.Text(res.get("error", "Проверьте синтаксис ввода."), size=12, color="#E2E8F0"),
-                            ft.Divider(height=1, thickness=0.5, color="#7F1D1D"),
+                            self.section_header(ft.Icons.ERROR_OUTLINE, "Не удалось вычислить предел", "#F87171", "#450A0A"),
+                            ft.Text(res.get("error", "Проверьте синтаксис ввода."), size=12, color=PALETTE["text_secondary"]),
+                            ft.Divider(height=1, thickness=0.6, color="#7F1D1D"),
                             ft.Row(
                                 controls=[
                                     ft.FilledButton(
                                         content=ft.Row(
                                             controls=[
-                                                ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.AMBER_400, size=16),
+                                                ft.Icon(ft.Icons.AUTO_AWESOME, color=PALETTE["warning"], size=16),
                                                 ft.Text("Решить через Gemini AI", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                                             ],
                                             spacing=6,
                                             tight=True,
                                         ),
-                                        style=ft.ButtonStyle(bgcolor=ft.Colors.INDIGO_700),
+                                        style=ft.ButtonStyle(bgcolor=PALETTE["primary"], shape=ft.RoundedRectangleBorder(radius=10)),
                                         on_click=self.on_gemini_solve_click,
                                     ),
                                     ft.OutlinedButton(
                                         content=ft.Row(
                                             controls=[
-                                                ft.Icon(ft.Icons.CLEAR_ALL, size=16, color="#CBD5E1"),
-                                                ft.Text("Очистить", size=12, color="#CBD5E1"),
+                                                ft.Icon(ft.Icons.CLEAR_ALL, size=16, color=PALETTE["text_secondary"]),
+                                                ft.Text("Очистить", size=12, color=PALETTE["text_secondary"]),
                                             ],
                                             spacing=4,
                                             tight=True,
@@ -1684,8 +1607,8 @@ class LimitApp:
                         spacing=10,
                     ),
                     padding=16,
-                    bgcolor="#261019",
-                    border_radius=16,
+                    bgcolor=PALETTE["danger_soft"],
+                    border_radius=18,
                     border=ft.Border.all(1, "#7F1D1D"),
                 )
             ]
@@ -1716,121 +1639,10 @@ class LimitApp:
 
         var = res["var"]
         pt = res["point_display"]
-        dir_char = ""
-        if res["direction"] == "+":
-            dir_char = "⁺"
-        elif res["direction"] == "-":
-            dir_char = "⁻"
-
+        dir_char = "⁺" if res["direction"] == "+" else ("⁻" if res["direction"] == "-" else "")
         lim_notation = f"lim ({var} → {pt}{dir_char})  [{res['expr_display']}]"
         ans_text = res["result_display"]
         numeric_text = res.get("numeric_display")
-
-        header_items = [
-            ft.Row(
-                controls=[
-                    ft.Container(
-                        content=ft.Text(
-                            lim_notation,
-                            size=13,
-                            color="#94A3B8",
-                            italic=True,
-                            max_lines=3,
-                            overflow=ft.TextOverflow.ELLIPSIS,
-                        ),
-                        expand=True,
-                    ),
-                    ft.Container(
-                        content=ft.Text("Аналитическое решение", size=10, weight=ft.FontWeight.W_600, color=ft.Colors.GREEN_400, no_wrap=True),
-                        bgcolor="#26334D",
-                        padding=ft.Padding.symmetric(horizontal=8, vertical=3),
-                        border_radius=6,
-                    ),
-                ],
-                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                spacing=8,
-            ),
-            ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Text("L = ", size=28, weight=ft.FontWeight.BOLD, color="#38BDF8"),
-                                ft.Text(ans_text, size=30, weight=ft.FontWeight.BOLD, color="#F8FAFC"),
-                                ft.Text(f"  ({numeric_text})" if numeric_text else "", size=14, color="#94A3B8"),
-                            ],
-                            alignment=ft.MainAxisAlignment.START,
-                            wrap=True,
-                        ),
-                        ft.Text(lim_notation, size=12, color="#94A3B8", italic=True),
-                    ],
-                    spacing=4,
-                ),
-                padding=ft.Padding.symmetric(horizontal=16, vertical=12),
-                bgcolor="#0F172A",
-                border_radius=16,
-                border=ft.Border.all(1.2, "#2563EB"),
-            ),
-        ]
-
-        # Discontinuity badge in header
-        if res.get("discontinuity"):
-            disc = res["discontinuity"]
-            header_items.append(
-                ft.Container(
-                    content=ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.AUTO_GRAPH, size=15, color=ft.Colors.CYAN_400),
-                            ft.Text(f"Тип точки: {disc['tag']}", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.CYAN_300),
-                        ],
-                        spacing=6,
-                        tight=True,
-                    ),
-                    bgcolor="#26334D",
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=4),
-                    border_radius=8,
-                )
-            )
-
-        if res.get("indeterminacy"):
-            header_items.append(
-                ft.Container(
-                    content=ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.WARNING_AMBER_ROUNDED, size=16, color=ft.Colors.AMBER_400),
-                            ft.Text(f"Неопределенность {res['indeterminacy']}", weight=ft.FontWeight.BOLD, color=ft.Colors.AMBER_400, size=13),
-                        ],
-                        spacing=6,
-                        tight=True,
-                    ),
-                    bgcolor="#26334D",
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=4),
-                    border_radius=8,
-                )
-            )
-
-        if res.get("left_limit") and res.get("right_limit"):
-            header_items.append(
-                ft.Row(
-                    controls=[
-                        ft.Container(
-                            content=ft.Text(f"Слева: {res['left_limit']}", size=12, color="#E2E8F0"),
-                            bgcolor="#1E293B",
-                            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
-                            border_radius=6,
-                        ),
-                        ft.Container(
-                            content=ft.Text(f"Справа: {res['right_limit']}", size=12, color="#E2E8F0"),
-                            bgcolor="#1E293B",
-                            padding=ft.Padding.symmetric(horizontal=8, vertical=4),
-                            border_radius=6,
-                        ),
-                    ],
-                    spacing=8,
-                    wrap=True,
-                )
-            )
 
         def copy_result(e):
             full_text = f"{lim_notation} = {ans_text}\n"
@@ -1852,121 +1664,203 @@ class LimitApp:
         def toggle_favorite(e):
             if self.history:
                 self.history[0]["favorite"] = not self.history[0].get("favorite", False)
-                fav_btn.icon = ft.Icons.STAR if self.history[0]["favorite"] else ft.Icons.STAR_BORDER
-                fav_btn.icon_color = ft.Colors.AMBER_400 if self.history[0]["favorite"] else None
+                fav_btn.icon = ft.Icons.STAR_ROUNDED if self.history[0]["favorite"] else ft.Icons.STAR_BORDER_ROUNDED
+                fav_btn.icon_color = PALETTE["warning"] if self.history[0]["favorite"] else PALETTE["text_muted"]
                 self.page.update()
                 self.show_toast("Добавлено в избранное ⭐" if self.history[0]["favorite"] else "Удалено из избранного")
 
         fav_btn = ft.IconButton(
-            icon=ft.Icons.STAR_BORDER,
+            icon=ft.Icons.STAR_BORDER_ROUNDED,
+            icon_color=PALETTE["text_muted"],
+            icon_size=20,
             tooltip="Добавить в избранное",
             on_click=toggle_favorite,
         )
 
-        copy_btn = ft.OutlinedButton(
-            content=ft.Row(
-                controls=[ft.Icon(ft.Icons.COPY, size=14), ft.Text("Текст", size=11)],
-                spacing=4,
-                tight=True,
-            ),
-            on_click=copy_result,
-        )
-
-        latex_btn = ft.OutlinedButton(
-            content=ft.Row(
-                controls=[ft.Icon(ft.Icons.CODE, size=14), ft.Text("LaTeX", size=11)],
-                spacing=4,
-                tight=True,
-            ),
-            tooltip="Скопировать чистый LaTeX код формулы",
-            on_click=copy_latex,
-        )
-
-        lab_btn = ft.FilledTonalButton(
-            content=ft.Row(
-                controls=[ft.Icon(ft.Icons.INSIGHTS, size=14, color=ft.Colors.CYAN_400), ft.Text("Лаборатория", size=11)],
-                spacing=4,
-                tight=True,
-            ),
-            tooltip="Исследовать предел в интерактивном режиме с ползунком и ε-δ",
-            on_click=open_in_lab,
-        )
-
-        header_items.append(
-            ft.Row(
-                controls=[
-                    fav_btn,
-                    ft.Row(
-                        controls=[latex_btn, copy_btn, lab_btn],
-                        spacing=6,
-                        wrap=True,
+        # Badges Row (Discontinuity, Indeterminacy, One-sided limits)
+        badges = []
+        if res.get("discontinuity"):
+            disc = res["discontinuity"]
+            b_color_map = {
+                "green": (PALETTE["success"], PALETTE["success_soft"]),
+                "amber": (PALETTE["warning"], PALETTE["warning_soft"]),
+                "red": ("#F87171", PALETTE["danger_soft"]),
+                "purple": (PALETTE["purple"], PALETTE["purple_soft"]),
+            }
+            fg, bg = b_color_map.get(disc.get("badge_color", ""), (PALETTE["accent"], PALETTE["accent_soft"]))
+            badges.append(
+                ft.Container(
+                    content=ft.Row(
+                        controls=[
+                            ft.Icon(ft.Icons.AUTO_GRAPH_ROUNDED, size=14, color=fg),
+                            ft.Text(disc["tag"], size=11, weight=ft.FontWeight.BOLD, color=fg),
+                        ],
+                        spacing=5,
                         tight=True,
                     ),
+                    bgcolor=bg,
+                    padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+                    border_radius=8,
+                )
+            )
+
+        if res.get("indeterminacy"):
+            badges.append(
+                ft.Container(
+                    content=ft.Row(
+                        controls=[
+                            ft.Icon(ft.Icons.WARNING_AMBER_ROUNDED, size=14, color=PALETTE["warning"]),
+                            ft.Text(f"Неопр. {res['indeterminacy']}", weight=ft.FontWeight.BOLD, color=PALETTE["warning"], size=11),
+                        ],
+                        spacing=5,
+                        tight=True,
+                    ),
+                    bgcolor=PALETTE["warning_soft"],
+                    padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+                    border_radius=8,
+                )
+            )
+
+        if res.get("left_limit") and res.get("right_limit"):
+            badges.append(
+                ft.Container(
+                    content=ft.Text(f"L⁻ = {res['left_limit']}  |  L⁺ = {res['right_limit']}", size=11, color=PALETTE["text_secondary"], weight=ft.FontWeight.W_600),
+                    bgcolor=PALETTE["surface"],
+                    border=ft.Border.all(0.8, PALETTE["border"]),
+                    padding=ft.Padding.symmetric(horizontal=10, vertical=5),
+                    border_radius=8,
+                )
+            )
+
+        # 1. Hero Answer Card
+        hero_items = [
+            ft.Row(
+                controls=[
+                    ft.Container(
+                        content=ft.Row(
+                            controls=[
+                                ft.Icon(ft.Icons.CHECK_CIRCLE_ROUNDED, size=13, color=PALETTE["success"]),
+                                ft.Text("Аналитическое решение", size=11, weight=ft.FontWeight.W_600, color=PALETTE["success"]),
+                            ],
+                            spacing=5,
+                            tight=True,
+                        ),
+                        bgcolor=PALETTE["success_soft"],
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=4),
+                        border_radius=8,
+                    ),
+                    fav_btn,
                 ],
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            ft.Container(
+                content=ft.Column(
+                    controls=[
+                        ft.Text(lim_notation, size=12, color=PALETTE["text_muted"], italic=True),
+                        ft.Row(
+                            controls=[
+                                ft.Text("L = ", size=28, weight=ft.FontWeight.BOLD, color=PALETTE["accent"]),
+                                ft.Text(ans_text, size=30, weight=ft.FontWeight.W_800, color=PALETTE["text"]),
+                                ft.Text(f"  ({numeric_text})" if numeric_text else "", size=14, color=PALETTE["text_muted"]),
+                            ],
+                            alignment=ft.MainAxisAlignment.START,
+                            vertical_alignment=ft.CrossAxisAlignment.BASELINE,
+                            wrap=True,
+                        ),
+                    ],
+                    spacing=6,
+                ),
+                padding=ft.Padding.symmetric(horizontal=16, vertical=14),
+                bgcolor=PALETTE["bg"],
+                border_radius=14,
+                border=ft.Border.all(1.2, PALETTE["primary"]),
+            ),
+        ]
+
+        if badges:
+            hero_items.append(ft.Row(controls=badges, spacing=6, run_spacing=6, wrap=True))
+
+        hero_items.append(
+            ft.Row(
+                controls=[
+                    ft.OutlinedButton(
+                        content=ft.Row([ft.Icon(ft.Icons.CODE_ROUNDED, size=14), ft.Text("LaTeX", size=12)], spacing=4, tight=True),
+                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
+                        on_click=copy_latex,
+                    ),
+                    ft.OutlinedButton(
+                        content=ft.Row([ft.Icon(ft.Icons.COPY_ROUNDED, size=14), ft.Text("Текст", size=12)], spacing=4, tight=True),
+                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
+                        on_click=copy_result,
+                    ),
+                    ft.FilledTonalButton(
+                        content=ft.Row([ft.Icon(ft.Icons.INSIGHTS_ROUNDED, size=14, color=PALETTE["accent"]), ft.Text("Лаборатория", size=12, color=PALETTE["text"])], spacing=4, tight=True),
+                        style=ft.ButtonStyle(bgcolor=PALETTE["surface_alt"], shape=ft.RoundedRectangleBorder(radius=10)),
+                        on_click=open_in_lab,
+                    ),
+                ],
+                spacing=8,
                 wrap=True,
             )
         )
 
-        main_card = ft.Container(
-            content=ft.Column(controls=header_items, spacing=12),
-            padding=16,
-            bgcolor="#111827",
-            border_radius=16,
+        self.result_container.controls.append(
+            ft.Container(
+                content=ft.Column(controls=hero_items, spacing=12),
+                padding=16,
+                bgcolor=PALETTE["card"],
+                border_radius=18,
+                border=ft.Border.all(1, PALETTE["border"]),
+            )
         )
-        self.result_container.controls.append(main_card)
 
         # 2. Pedagogical Diagnosis of Indeterminacy Card
         if res.get("diagnosis") and res["diagnosis"].get("has_indet"):
             diag = res["diagnosis"]
-            diag_card = ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.HEALTH_AND_SAFETY_ROUNDED, color=ft.Colors.AMBER_400, size=18),
-                                ft.Text("Диагноз неопределенности", weight=ft.FontWeight.BOLD, size=14, color="#F8FAFC", expand=True),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(diag["diagnosis"], size=12, color="#CBD5E1"),
-                        ft.Divider(height=1, thickness=0.5, color="#1E293B"),
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.LIGHTBULB_OUTLINE, size=16, color=ft.Colors.GREEN_400),
-                                ft.Text(
-                                    f"Рекомендованный метод: {diag['recommendation']}",
-                                    size=12,
-                                    color=ft.Colors.GREEN_300,
-                                    weight=ft.FontWeight.W_500,
-                                    expand=True,
-                                ),
-                            ],
-                            spacing=6,
-                            vertical_alignment=ft.CrossAxisAlignment.START,
-                        ),
-                    ],
-                    spacing=8,
-                ),
-                padding=14,
-                bgcolor="#111827",
-                border_radius=14,
-                border=ft.Border.all(0.8, "#1E293B"),
+            self.result_container.controls.append(
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            self.section_header(ft.Icons.HEALTH_AND_SAFETY_ROUNDED, "Диагноз неопределенности", PALETTE["warning"], PALETTE["warning_soft"]),
+                            ft.Text(diag["diagnosis"], size=12, color=PALETTE["text_secondary"]),
+                            ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
+                            ft.Row(
+                                controls=[
+                                    ft.Icon(ft.Icons.LIGHTBULB_OUTLINE, size=16, color=PALETTE["success"]),
+                                    ft.Text(
+                                        f"Метод: {diag['recommendation']}",
+                                        size=12,
+                                        color="#6EE7B7",
+                                        weight=ft.FontWeight.W_500,
+                                        expand=True,
+                                    ),
+                                ],
+                                spacing=6,
+                                vertical_alignment=ft.CrossAxisAlignment.START,
+                            ),
+                        ],
+                        spacing=10,
+                    ),
+                    padding=16,
+                    bgcolor=PALETTE["card"],
+                    border_radius=18,
+                    border=ft.Border.all(1, PALETTE["border"]),
+                )
             )
-            self.result_container.controls.append(diag_card)
 
-        # 3. Alternative Paths & Methods Comparison (pure dark containers, no ExpansionTile)
+        # 3. Alternative Paths & Methods Comparison
         if res.get("methods"):
             method_tiles = []
             for idx_m, m in enumerate(res["methods"]):
                 desc_box = ft.Container(
-                    content=ft.Text(m["desc"], size=12, color="#CBD5E1"),
-                    padding=ft.Padding.only(top=6),
+                    content=ft.Text(m["desc"], size=12, color=PALETTE["text_secondary"]),
+                    padding=ft.Padding.only(top=8),
                     visible=(idx_m == 0),
                 )
                 arrow_icon = ft.Icon(
                     ft.Icons.KEYBOARD_ARROW_UP_ROUNDED if idx_m == 0 else ft.Icons.KEYBOARD_ARROW_DOWN_ROUNDED,
-                    color="#94A3B8",
+                    color=PALETTE["text_muted"],
                     size=20,
                 )
 
@@ -1981,8 +1875,8 @@ class LimitApp:
                             controls=[
                                 ft.Row(
                                     controls=[
-                                        ft.Icon(ft.Icons.PLAY_ARROW_ROUNDED, color="#38BDF8", size=18),
-                                        ft.Text(m["name"], weight=ft.FontWeight.BOLD, size=13, color="#F8FAFC", expand=True),
+                                        ft.Icon(ft.Icons.PLAY_ARROW_ROUNDED, color=PALETTE["accent"], size=18),
+                                        ft.Text(m["name"], weight=ft.FontWeight.BOLD, size=13, color=PALETTE["text"], expand=True),
                                         arrow_icon,
                                     ],
                                     spacing=8,
@@ -1990,38 +1884,33 @@ class LimitApp:
                                 ),
                                 desc_box,
                             ],
-                            spacing=4,
+                            spacing=2,
                         ),
                         padding=12,
-                        bgcolor="#162032",
+                        bgcolor=PALETTE["surface"],
                         border_radius=12,
-                        border=ft.Border.all(0.8, "#223049"),
+                        border=ft.Border.all(0.8, PALETTE["border"]),
                         ink=True,
                         on_click=_toggle_method,
                     )
                 )
 
-            methods_card = ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.ALT_ROUTE_ROUNDED, color="#38BDF8", size=18),
-                                ft.Text("Сравнение методов решения", weight=ft.FontWeight.BOLD, size=14, color="#F8FAFC", expand=True),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text("Один предел можно решить несколькими способами. Нажмите для раскрытия:", size=12, color="#94A3B8"),
-                        ft.Column(controls=method_tiles, spacing=8),
-                    ],
-                    spacing=8,
-                ),
-                padding=14,
-                bgcolor="#111827",
-                border_radius=14,
-                border=ft.Border.all(0.8, "#1E293B"),
+            self.result_container.controls.append(
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            self.section_header(ft.Icons.ALT_ROUTE_ROUNDED, "Сравнение методов решения", PALETTE["accent"], PALETTE["accent_soft"]),
+                            ft.Text("Нажмите на метод, чтобы раскрыть подробности:", size=12, color=PALETTE["text_muted"]),
+                            ft.Column(controls=method_tiles, spacing=8),
+                        ],
+                        spacing=10,
+                    ),
+                    padding=16,
+                    bgcolor=PALETTE["card"],
+                    border_radius=18,
+                    border=ft.Border.all(1, PALETTE["border"]),
+                )
             )
-            self.result_container.controls.append(methods_card)
 
         # 4. Step-by-Step Breakdown Cards
         if res.get("steps"):
@@ -2031,54 +1920,49 @@ class LimitApp:
                     ft.Container(
                         content=ft.Column(
                             controls=[
-                                ft.Text(s["title"], weight=ft.FontWeight.BOLD, size=13, color="#38BDF8"),
-                                ft.Text(s["desc"], size=12, color="#E2E8F0"),
+                                ft.Text(s["title"], weight=ft.FontWeight.BOLD, size=13, color=PALETTE["accent"]),
+                                ft.Text(s["desc"], size=12, color=PALETTE["text_secondary"]),
                             ],
                             spacing=4,
                         ),
                         padding=12,
-                        border_radius=10,
-                        bgcolor="#162032",
-                        border=ft.Border.all(0.8, "#223049"),
+                        border_radius=12,
+                        bgcolor=PALETTE["surface"],
+                        border=ft.Border.all(0.8, PALETTE["border"]),
                     )
                 )
 
-            steps_card = ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.RULE_ROUNDED, color="#38BDF8", size=18),
-                                ft.Text("Пошаговое решение", weight=ft.FontWeight.BOLD, size=15, color="#F8FAFC", expand=True),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Divider(height=1, thickness=0.5, color="#1E293B"),
-                        ft.Column(controls=step_controls, spacing=8),
-                    ],
-                    spacing=10,
-                ),
-                padding=16,
-                bgcolor="#111827",
-                border_radius=16,
-                border=ft.Border.all(0.8, "#1E293B"),
+            self.result_container.controls.append(
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            self.section_header(ft.Icons.RULE_ROUNDED, "Пошаговое решение", PALETTE["accent"], PALETTE["accent_soft"]),
+                            ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
+                            ft.Column(controls=step_controls, spacing=8),
+                        ],
+                        spacing=10,
+                    ),
+                    padding=16,
+                    bgcolor=PALETTE["card"],
+                    border_radius=18,
+                    border=ft.Border.all(1, PALETTE["border"]),
+                )
             )
-            self.result_container.controls.append(steps_card)
 
-        # 5. Neighborhood Convergence Table (pure dark Container grid — zero DataTable crash)
+        # 5. Neighborhood Convergence Table
         table_rows = res.get("table", [])
         if table_rows:
             grid_rows = [
                 ft.Container(
                     content=ft.Row(
                         controls=[
-                            ft.Text("Окрестность", size=11, weight=ft.FontWeight.BOLD, color="#94A3B8", expand=4),
-                            ft.Text(f"{var}", size=12, weight=ft.FontWeight.BOLD, color="#F8FAFC", expand=3),
-                            ft.Text(f"f({var})", size=12, weight=ft.FontWeight.BOLD, color="#38BDF8", expand=3),
+                            ft.Text("Окрестность", size=11, weight=ft.FontWeight.BOLD, color=PALETTE["text_muted"], expand=4),
+                            ft.Text(f"{var}", size=12, weight=ft.FontWeight.BOLD, color=PALETTE["text"], expand=3),
+                            ft.Text(f"f({var})", size=12, weight=ft.FontWeight.BOLD, color=PALETTE["accent"], expand=3),
                         ],
                         spacing=8,
                     ),
-                    bgcolor="#1E293B",
+                    bgcolor=PALETTE["surface_alt"],
                     padding=ft.Padding.symmetric(horizontal=12, vertical=9),
                 )
             ]
@@ -2087,46 +1971,41 @@ class LimitApp:
                     ft.Container(
                         content=ft.Row(
                             controls=[
-                                ft.Text(r["side"], size=11, color="#94A3B8", expand=4),
-                                ft.Text(r["x"], size=12, weight=ft.FontWeight.W_600, color="#F8FAFC", expand=3),
-                                ft.Text(r["fx"], size=12, weight=ft.FontWeight.W_600, color="#38BDF8", expand=3),
+                                ft.Text(r["side"], size=11, color=PALETTE["text_muted"], expand=4),
+                                ft.Text(r["x"], size=12, weight=ft.FontWeight.W_600, color=PALETTE["text"], expand=3),
+                                ft.Text(r["fx"], size=12, weight=ft.FontWeight.W_600, color=PALETTE["accent"], expand=3),
                             ],
                             spacing=8,
                         ),
-                        bgcolor="#111827" if r_idx % 2 == 0 else "#151E30",
+                        bgcolor=PALETTE["card"] if r_idx % 2 == 0 else "#141D2F",
                         padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-                        border=ft.Border(top=ft.BorderSide(0.5, "#1E293B")),
+                        border=ft.Border(top=ft.BorderSide(0.5, PALETTE["border"])),
                     )
                 )
 
             table_box = ft.Container(
                 content=ft.Column(controls=grid_rows, spacing=0),
-                border=ft.Border.all(1, "#223049"),
+                border=ft.Border.all(1, PALETTE["border"]),
                 border_radius=12,
                 clip_behavior=ft.ClipBehavior.HARD_EDGE,
             )
 
-            table_card = ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.TABLE_CHART_OUTLINED, color=ft.Colors.CYAN_400, size=18),
-                                ft.Text("Численное приближение к точке", weight=ft.FontWeight.BOLD, size=15, color="#F8FAFC", expand=True),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text("Демонстрация сходимости функции:", size=11, color="#94A3B8"),
-                        table_box,
-                    ],
-                    spacing=8,
-                ),
-                padding=16,
-                bgcolor="#111827",
-                border_radius=16,
-                border=ft.Border.all(0.8, "#1E293B"),
+            self.result_container.controls.append(
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            self.section_header(ft.Icons.TABLE_CHART_OUTLINED, "Численное приближение", PALETTE["accent"], PALETTE["accent_soft"]),
+                            ft.Text("Демонстрация сходимости функции к точке:", size=11, color=PALETTE["text_muted"]),
+                            table_box,
+                        ],
+                        spacing=10,
+                    ),
+                    padding=16,
+                    bgcolor=PALETTE["card"],
+                    border_radius=18,
+                    border=ft.Border.all(1, PALETTE["border"]),
+                )
             )
-            self.result_container.controls.append(table_card)
 
     # -------------------------------------------------------------
     # Google Gemini AI Solver Integration
@@ -2163,29 +2042,29 @@ class LimitApp:
                     controls=[
                         ft.Row(
                             controls=[
-                                ft.ProgressRing(width=22, height=22, stroke_width=2.5, color="#38BDF8"),
+                                ft.ProgressRing(width=22, height=22, stroke_width=2.5, color=PALETTE["accent"]),
                                 ft.Text(
-                                    "Gemini AI составляет пошаговое математическое решение...",
+                                    "Gemini AI составляет пошаговое решение...",
                                     size=13,
                                     weight=ft.FontWeight.BOLD,
-                                    color="#F8FAFC",
+                                    color=PALETTE["text"],
                                     expand=True,
                                 ),
                             ],
                             spacing=12,
                         ),
                         ft.Text(
-                            f"Модель: {self.gemini_model} • Вычисление аналитических преобразований и теорий...",
+                            f"Модель: {self.gemini_model} • Анализ теорем и раскрытие неопределенностей...",
                             size=11,
-                            color="#94A3B8",
+                            color=PALETTE["text_muted"],
                         ),
                     ],
                     spacing=8,
                 ),
                 padding=16,
-                bgcolor="#111827",
-                border_radius=16,
-                border=ft.Border.all(1, "#1E293B"),
+                bgcolor=PALETTE["card"],
+                border_radius=18,
+                border=ft.Border.all(1, PALETTE["border"]),
             )
         ]
         self.page.update()
@@ -2208,57 +2087,40 @@ class LimitApp:
         self.result_container.visible = True
         self.result_container.controls.clear()
 
-        dir_char = ""
-        if direction == "+":
-            dir_char = "⁺"
-        elif direction == "-":
-            dir_char = "⁻"
+        dir_char = "⁺" if direction == "+" else ("⁻" if direction == "-" else "")
         pt_display = point.replace("oo", "∞").replace("pi", "π")
         lim_title = f"lim ({var} → {pt_display}{dir_char}) [ {expr} ]"
 
         if not res["success"]:
-            error_card = ft.Container(
-                content=ft.Column(
-                    controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.ERROR_OUTLINE, color="#F87171", size=20),
-                                ft.Text("Ошибка решения Gemini AI", weight=ft.FontWeight.BOLD, color="#FCA5A5", size=15, expand=True),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text(res.get("error", "Произошла ошибка при обращении к Gemini API."), size=12, color="#E2E8F0"),
-                        ft.Row(
-                            controls=[
-                                ft.FilledButton(
-                                    content=ft.Row(
-                                        controls=[ft.Icon(ft.Icons.SETTINGS, size=15), ft.Text("Настроить API ключ", size=12)],
-                                        spacing=6,
-                                        tight=True,
+            self.result_container.controls.append(
+                ft.Container(
+                    content=ft.Column(
+                        controls=[
+                            self.section_header(ft.Icons.ERROR_OUTLINE, "Ошибка решения Gemini AI", "#F87171", "#450A0A"),
+                            ft.Text(res.get("error", "Произошла ошибка при обращении к Gemini API."), size=12, color=PALETTE["text_secondary"]),
+                            ft.Row(
+                                controls=[
+                                    ft.FilledButton(
+                                        content=ft.Row([ft.Icon(ft.Icons.SETTINGS, size=15), ft.Text("Настроить API ключ", size=12)], spacing=6, tight=True),
+                                        on_click=self.open_gemini_settings,
                                     ),
-                                    on_click=self.open_gemini_settings,
-                                ),
-                                ft.OutlinedButton(
-                                    content=ft.Row(
-                                        controls=[ft.Icon(ft.Icons.FLASH_ON, size=15), ft.Text("Решить через SymPy", size=12)],
-                                        spacing=6,
-                                        tight=True,
+                                    ft.OutlinedButton(
+                                        content=ft.Row([ft.Icon(ft.Icons.FLASH_ON, size=15), ft.Text("Решить через SymPy", size=12)], spacing=6, tight=True),
+                                        on_click=self.on_calculate_click,
                                     ),
-                                    on_click=self.on_calculate_click,
-                                ),
-                            ],
-                            spacing=8,
-                            wrap=True,
-                        ),
-                    ],
-                    spacing=10,
-                ),
-                padding=16,
-                bgcolor="#261019",
-                border_radius=16,
-                border=ft.Border.all(1, "#7F1D1D"),
+                                ],
+                                spacing=8,
+                                wrap=True,
+                            ),
+                        ],
+                        spacing=10,
+                    ),
+                    padding=16,
+                    bgcolor=PALETTE["danger_soft"],
+                    border_radius=18,
+                    border=ft.Border.all(1, "#7F1D1D"),
+                )
             )
-            self.result_container.controls.append(error_card)
             self.page.update()
             return
 
@@ -2267,51 +2129,27 @@ class LimitApp:
         def copy_ai_text(e):
             self.copy_to_clipboard(ai_text, "Объяснение Gemini AI скопировано в буфер!")
 
-        ai_header = ft.Row(
-            controls=[
-                ft.Row(
-                    controls=[
-                        ft.Icon(ft.Icons.AUTO_AWESOME, color=ft.Colors.AMBER_400, size=20),
-                        ft.Text("Решение Google Gemini AI", weight=ft.FontWeight.BOLD, size=15, color="#F8FAFC"),
-                    ],
-                    spacing=8,
-                    tight=True,
-                ),
-                ft.Container(
-                    content=ft.Text(res.get("model", "Gemini"), size=10, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
-                    bgcolor=ft.Colors.PURPLE_700,
-                    padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-                    border_radius=8,
-                ),
-            ],
-            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-            wrap=True,
+        model_badge = ft.Container(
+            content=ft.Text(res.get("model", "Gemini"), size=10, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+            bgcolor=PALETTE["purple_soft"],
+            border=ft.Border.all(0.8, PALETTE["purple"]),
+            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+            border_radius=8,
         )
 
         ai_toolbar = ft.Row(
             controls=[
                 ft.OutlinedButton(
-                    content=ft.Row(
-                        controls=[ft.Icon(ft.Icons.COPY, size=15), ft.Text("Скопировать", size=12)],
-                        spacing=4,
-                        tight=True,
-                    ),
+                    content=ft.Row([ft.Icon(ft.Icons.COPY, size=14), ft.Text("Скопировать", size=12)], spacing=4, tight=True),
+                    style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
                     on_click=copy_ai_text,
                 ),
                 ft.TextButton(
-                    content=ft.Row(
-                        controls=[ft.Icon(ft.Icons.REFRESH, size=15), ft.Text("Повторить", size=12)],
-                        spacing=4,
-                        tight=True,
-                    ),
+                    content=ft.Row([ft.Icon(ft.Icons.REFRESH, size=14), ft.Text("Повторить", size=12)], spacing=4, tight=True),
                     on_click=self.on_gemini_solve_click,
                 ),
                 ft.TextButton(
-                    content=ft.Row(
-                        controls=[ft.Icon(ft.Icons.FLASH_ON, size=15), ft.Text("Сверить с SymPy", size=12)],
-                        spacing=4,
-                        tight=True,
-                    ),
+                    content=ft.Row([ft.Icon(ft.Icons.FLASH_ON, size=14), ft.Text("Сверить с SymPy", size=12)], spacing=4, tight=True),
                     on_click=self.on_calculate_click,
                 ),
             ],
@@ -2319,46 +2157,35 @@ class LimitApp:
             wrap=True,
         )
 
-        dark_md_style = ft.MarkdownStyleSheet(
-            p_text_style=ft.TextStyle(color="#E2E8F0", size=13),
-            h1_text_style=ft.TextStyle(color="#F8FAFC", size=17, weight=ft.FontWeight.BOLD),
-            h2_text_style=ft.TextStyle(color="#38BDF8", size=15, weight=ft.FontWeight.BOLD),
-            h3_text_style=ft.TextStyle(color="#93C5FD", size=14, weight=ft.FontWeight.BOLD),
-            strong_text_style=ft.TextStyle(color="#F8FAFC", weight=ft.FontWeight.BOLD),
-            code_text_style=ft.TextStyle(color="#38BDF8", bgcolor="#162032", size=12),
-            list_bullet_text_style=ft.TextStyle(color="#38BDF8", size=13),
-            blockquote_text_style=ft.TextStyle(color="#CBD5E1", italic=True),
-        )
-
         md_view = ft.Markdown(
             value=ai_text,
             selectable=True,
             extension_set=ft.MarkdownExtensionSet.GITHUB_WEB,
             code_theme=ft.MarkdownCodeTheme.ATOM_ONE_DARK,
-            md_style_sheet=dark_md_style,
-            latex_style=ft.TextStyle(color="#38BDF8", size=14),
+            md_style_sheet=self.dark_md_stylesheet(),
+            latex_style=ft.TextStyle(color=PALETTE["accent"], size=14),
             soft_line_break=True,
         )
 
-        ai_card = ft.Container(
-            content=ft.Column(
-                controls=[
-                    ai_header,
-                    ft.Text(lim_title, size=12, italic=True, color="#94A3B8"),
-                    ft.Divider(height=1, thickness=0.5, color="#1E293B"),
-                    md_view,
-                    ft.Divider(height=1, thickness=0.5, color="#1E293B"),
-                    ai_toolbar,
-                ],
-                spacing=12,
-            ),
-            padding=16,
-            bgcolor="#111827",
-            border_radius=16,
-            border=ft.Border.all(1, "#2563EB"),
+        self.result_container.controls.append(
+            ft.Container(
+                content=ft.Column(
+                    controls=[
+                        self.section_header(ft.Icons.AUTO_AWESOME, "Решение Google Gemini AI", PALETTE["warning"], PALETTE["warning_soft"], trailing=model_badge),
+                        ft.Text(lim_title, size=12, italic=True, color=PALETTE["text_muted"]),
+                        ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
+                        md_view,
+                        ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
+                        ai_toolbar,
+                    ],
+                    spacing=12,
+                ),
+                padding=16,
+                bgcolor=PALETTE["card"],
+                border_radius=18,
+                border=ft.Border.all(1, PALETTE["primary"]),
+            )
         )
-
-        self.result_container.controls.append(ai_card)
 
         self.history.insert(0, {
             "id": datetime.now().timestamp(),
@@ -2453,7 +2280,6 @@ class LimitApp:
         self.on_explorer_slider_change(None)
         self.on_eps_slider_change(None)
 
-        # Evaluate discontinuity analysis
         disc_info = None
         try:
             var = engine.sp.Symbol(var_str)
@@ -2463,19 +2289,34 @@ class LimitApp:
         except Exception:
             pass
 
+        # Active Function Banner
+        active_banner = ft.Container(
+            content=ft.Row(
+                controls=[
+                    ft.Icon(ft.Icons.FUNCTIONS_ROUNDED, size=16, color=PALETTE["accent"]),
+                    ft.Text(
+                        f"lim ({var_str} → {point_str.replace('oo', '∞')})  [ {expr_str} ]",
+                        size=13,
+                        weight=ft.FontWeight.BOLD,
+                        color=PALETTE["text"],
+                        expand=True,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
+                ],
+                spacing=8,
+            ),
+            padding=ft.Padding.symmetric(horizontal=14, vertical=10),
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=14,
+        )
+
         # Card 1: Tactile Slider Explorer
         tactile_card = ft.Container(
             content=ft.Column(
                 controls=[
-                    ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.TOUCH_APP_ROUNDED, color=ft.Colors.CYAN_400, size=20),
-                            ft.Text("Тактильный ползунок (x → x₀)", weight=ft.FontWeight.BOLD, size=15, color="#F8FAFC"),
-                        ],
-                        spacing=8,
-                        tight=True,
-                    ),
-                    ft.Text("Ведите палец по экрану для плавного приближения к пределу слева и справа:", size=12, color="#94A3B8"),
+                    self.section_header(ft.Icons.TOUCH_APP_ROUNDED, "Тактильный ползунок (x → x₀)", PALETTE["accent"], PALETTE["accent_soft"]),
+                    ft.Text("Двигайте ползунок для приближения к пределу слева и справа:", size=12, color=PALETTE["text_muted"]),
                     self.explorer_slider,
                     ft.Container(
                         content=ft.Column(
@@ -2491,39 +2332,34 @@ class LimitApp:
                                 ft.Container(height=4),
                                 ft.Row(
                                     controls=[
-                                        ft.Text("Сходимость к пределу:", size=11, color="#94A3B8"),
+                                        ft.Text("Сходимость:", size=11, color=PALETTE["text_muted"]),
                                         ft.Container(content=self.explorer_convergence_bar, expand=True),
                                     ],
                                     spacing=8,
                                 ),
                             ],
-                            spacing=4,
+                            spacing=6,
                         ),
                         padding=12,
-                        bgcolor="#162032",
+                        bgcolor=PALETTE["surface"],
+                        border=ft.Border.all(0.8, PALETTE["border"]),
                         border_radius=12,
                     ),
                 ],
                 spacing=10,
             ),
             padding=16,
-            bgcolor="#111827",
-            border_radius=16,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=18,
         )
 
         # Card 2: Epsilon-Delta Rigorous Visualizer
         eps_card = ft.Container(
             content=ft.Column(
                 controls=[
-                    ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.SHIELD_OUTLINED, color=ft.Colors.AMBER_400, size=20),
-                            ft.Text("Определение Коши (ε - δ)", weight=ft.FontWeight.BOLD, size=15, color="#F8FAFC"),
-                        ],
-                        spacing=8,
-                        tight=True,
-                    ),
-                    ft.Text("Сужайте коридор ε вокруг предела L — алгоритм найдет необходимую ширину δ:", size=12, color="#94A3B8"),
+                    self.section_header(ft.Icons.SHIELD_OUTLINED, "Определение Коши (ε - δ)", PALETTE["warning"], PALETTE["warning_soft"]),
+                    ft.Text("Сужайте коридор ε вокруг предела L — алгоритм подберет ширину δ:", size=12, color=PALETTE["text_muted"]),
                     self.eps_slider,
                     ft.Container(
                         content=ft.Column(
@@ -2537,37 +2373,32 @@ class LimitApp:
                                 ft.Container(height=2),
                                 ft.Row(
                                     controls=[
-                                        ft.Icon(ft.Icons.CHECK_CIRCLE_ROUNDED, color=ft.Colors.GREEN_400, size=15),
-                                        ft.Text("Вся δ-окрестность лежит внутри коридора ε!", size=11, color=ft.Colors.GREEN_400, weight=ft.FontWeight.BOLD),
+                                        ft.Icon(ft.Icons.CHECK_CIRCLE_ROUNDED, color=PALETTE["success"], size=15),
+                                        ft.Text("Вся δ-окрестность лежит внутри коридора ε!", size=11, color=PALETTE["success"], weight=ft.FontWeight.BOLD),
                                     ],
                                     spacing=6,
                                     tight=True,
                                 ),
                             ],
-                            spacing=4,
+                            spacing=5,
                         ),
                         padding=12,
-                        bgcolor="#162032",
+                        bgcolor=PALETTE["surface"],
+                        border=ft.Border.all(0.8, PALETTE["border"]),
                         border_radius=12,
                     ),
                 ],
                 spacing=10,
             ),
             padding=16,
-            bgcolor="#111827",
-            border_radius=16,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=18,
         )
 
         # Card 3: Discontinuity Analysis Card
         disc_controls = [
-            ft.Row(
-                controls=[
-                    ft.Icon(ft.Icons.TIMELINE, color=ft.Colors.PURPLE_400, size=20),
-                    ft.Text("Анализ разрыва и выколотой точки", weight=ft.FontWeight.BOLD, size=15),
-                ],
-                spacing=8,
-                tight=True,
-            ),
+            self.section_header(ft.Icons.TIMELINE, "Анализ разрыва и выколотой точки", PALETTE["purple"], PALETTE["purple_soft"]),
         ]
 
         if disc_info:
@@ -2576,21 +2407,20 @@ class LimitApp:
                     content=ft.Row(
                         controls=[
                             ft.Icon(ft.Icons.INFO_OUTLINE, size=16, color=ft.Colors.WHITE),
-                            ft.Text(disc_info["type"], weight=ft.FontWeight.BOLD, size=13, color=ft.Colors.WHITE),
+                            ft.Text(disc_info["type"], weight=ft.FontWeight.BOLD, size=13, color=ft.Colors.WHITE, expand=True),
                         ],
-                        spacing=6,
-                        tight=True,
+                        spacing=8,
                     ),
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=5),
-                    bgcolor=ft.Colors.INDIGO_700,
-                    border_radius=8,
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=8),
+                    bgcolor=PALETTE["indigo_soft"],
+                    border=ft.Border.all(0.8, "#4338CA"),
+                    border_radius=10,
                 ),
-                ft.Text(disc_info["desc"], size=12),
-                ft.Divider(height=1, thickness=0.5),
-                ft.Text(f"Значение в самой точке f({point_str}): {disc_info['val']}", size=12, weight=ft.FontWeight.W_600),
+                ft.Text(disc_info["desc"], size=12, color=PALETTE["text_secondary"]),
+                ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
+                ft.Text(f"Значение в точке f({point_str}): {disc_info['val']}", size=12, weight=ft.FontWeight.W_600, color=PALETTE["text"]),
             ])
 
-        # Quick Discontinuity presets
         def load_disc_sample(e, ex, v, pt):
             self.expr_input.value = ex
             self.var_input.value = v
@@ -2602,19 +2432,22 @@ class LimitApp:
             self.page.update()
 
         disc_controls.extend([
-            ft.Text("Тестовые примеры разрывов для исследования:", size=11, weight=ft.FontWeight.BOLD, color=ft.Colors.ON_SURFACE_VARIANT),
+            ft.Text("Тестовые примеры разрывов:", size=11, weight=ft.FontWeight.BOLD, color=PALETTE["text_muted"]),
             ft.Row(
                 controls=[
                     ft.OutlinedButton(
-                        content=ft.Text("Выколотая точка: sin(x)/x", size=11),
+                        content=ft.Text("Выколотая: sin(x)/x", size=11),
+                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
                         on_click=lambda ev: load_disc_sample(ev, "sin(x)/x", "x", "0"),
                     ),
                     ft.OutlinedButton(
                         content=ft.Text("Скачок: |x|/x", size=11),
+                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
                         on_click=lambda ev: load_disc_sample(ev, "abs(x)/x", "x", "0"),
                     ),
                     ft.OutlinedButton(
                         content=ft.Text("Асимптота: 1/x", size=11),
+                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
                         on_click=lambda ev: load_disc_sample(ev, "1/x", "x", "0"),
                     ),
                 ],
@@ -2626,14 +2459,17 @@ class LimitApp:
         disc_card = ft.Container(
             content=ft.Column(controls=disc_controls, spacing=10),
             padding=16,
-            bgcolor="#111827",
-            border_radius=16,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=18,
         )
 
         return ft.ListView(
             expand=True,
             spacing=12,
+            padding=ft.Padding.only(bottom=8),
             controls=[
+                active_banner,
                 tactile_card,
                 eps_card,
                 disc_card,
@@ -2648,13 +2484,14 @@ class LimitApp:
         var_str = self.var_input.value.strip() or "x"
         point_str = self.point_input.value.strip() or "0"
 
-        # 1. AI Solution Step Checker ("Find the mistake")
         user_step_input = ft.TextField(
             label="Ваш ход решения или предположение",
-            hint_text="Например: 'Я заменил sin(x) на x и получил 1' или 'Взял производные...'",
+            hint_text="Например: 'Я заменил sin(x) на x и получил 1'...",
             multiline=True,
             min_lines=2,
             max_lines=4,
+            bgcolor=PALETTE["surface"],
+            text_style=ft.TextStyle(color=PALETTE["text"], size=13),
             border=ft.OutlineInputBorder(border_radius=12),
         )
 
@@ -2674,8 +2511,8 @@ class LimitApp:
             feedback_container.controls = [
                 ft.Row(
                     controls=[
-                        ft.ProgressRing(width=16, height=16, stroke_width=2),
-                        ft.Text("AI-Репетитор анализирует ваш ход решения...", size=12, italic=True),
+                        ft.ProgressRing(width=16, height=16, stroke_width=2, color=PALETTE["accent"]),
+                        ft.Text("AI-Репетитор анализирует ваш ход решения...", size=12, italic=True, color=PALETTE["text_muted"]),
                     ],
                     spacing=8,
                 )
@@ -2697,27 +2534,25 @@ class LimitApp:
                         ft.Container(
                             content=ft.Column(
                                 controls=[
-                                    ft.Row(
-                                        controls=[
-                                            ft.Icon(ft.Icons.SCHOOL, color=ft.Colors.AMBER_400, size=18),
-                                            ft.Text("Отзыв AI-Репетитора", weight=ft.FontWeight.BOLD, size=13),
-                                        ],
-                                        spacing=6,
-                                        tight=True,
+                                    self.section_header(ft.Icons.SCHOOL_ROUNDED, "Отзыв AI-Репетитора", PALETTE["warning"], PALETTE["warning_soft"]),
+                                    ft.Markdown(
+                                        res["review"],
+                                        selectable=True,
+                                        md_style_sheet=self.dark_md_stylesheet(),
+                                        soft_line_break=True,
                                     ),
-                                    ft.Markdown(res["review"]),
                                 ],
-                                spacing=6,
+                                spacing=8,
                             ),
-                            padding=12,
-                            bgcolor="#1E293B",
-                            border_radius=10,
-                            border=ft.Border.all(1, ft.Colors.PRIMARY),
+                            padding=14,
+                            bgcolor=PALETTE["surface"],
+                            border_radius=12,
+                            border=ft.Border.all(1, PALETTE["primary"]),
                         )
                     ]
                 else:
                     feedback_container.controls = [
-                        ft.Text(f"❌ {res.get('error')}", color=ft.Colors.RED_400, size=12)
+                        ft.Text(f"❌ {res.get('error')}", color="#F87171", size=12)
                     ]
                 self.page.update()
 
@@ -2726,27 +2561,30 @@ class LimitApp:
         tutor_step_card = ft.Container(
             content=ft.Column(
                 controls=[
-                    ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.PSYCHOLOGY_ROUNDED, color=ft.Colors.AMBER_400, size=20),
-                            ft.Text("Тренажер: Проверка хода решения", weight=ft.FontWeight.BOLD, size=15, color="#F8FAFC"),
-                        ],
-                        spacing=8,
-                        tight=True,
+                    self.section_header(ft.Icons.PSYCHOLOGY_ROUNDED, "Проверка хода решения", PALETTE["warning"], PALETTE["warning_soft"]),
+                    ft.Container(
+                        content=ft.Text(f"lim ({var_str} → {point_str}) [ {expr_str} ]", size=13, color=PALETTE["accent"], weight=ft.FontWeight.BOLD),
+                        padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                        bgcolor=PALETTE["bg"],
+                        border=ft.Border.all(0.8, PALETTE["border"]),
+                        border_radius=10,
                     ),
-                    ft.Text(f"Задача: lim ({var_str} → {point_str}) [ {expr_str} ]", size=13, color=ft.Colors.INDIGO_300, weight=ft.FontWeight.BOLD),
-                    ft.Text("Опишите ваш шаг своими словами — AI проверит строгость формул и укажет на ошибки:", size=12, color="#94A3B8"),
+                    ft.Text("Опишите ваш шаг своими словами — AI проверит строгость и укажет на ошибки:", size=12, color=PALETTE["text_muted"]),
                     user_step_input,
                     ft.FilledButton(
                         content=ft.Row(
                             controls=[
                                 ft.Icon(ft.Icons.AUTO_AWESOME, size=16),
-                                ft.Text("Проверить решение с репетитором", size=13, weight=ft.FontWeight.BOLD),
+                                ft.Text("Проверить с репетитором", size=13, weight=ft.FontWeight.BOLD),
                             ],
                             spacing=8,
                             tight=True,
                         ),
-                        style=ft.ButtonStyle(bgcolor=ft.Colors.INDIGO_600),
+                        style=ft.ButtonStyle(
+                            bgcolor=PALETTE["primary"],
+                            shape=ft.RoundedRectangleBorder(radius=12),
+                            padding=ft.Padding.symmetric(vertical=12, horizontal=14),
+                        ),
                         on_click=on_verify_step,
                     ),
                     feedback_container,
@@ -2754,8 +2592,9 @@ class LimitApp:
                 spacing=10,
             ),
             padding=16,
-            bgcolor="#111827",
-            border_radius=16,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=18,
         )
 
         # 2. Practice Mode: Similar Problems Generator
@@ -2770,23 +2609,18 @@ class LimitApp:
             practice_tasks = engine.get_practice_problems(None, expr_str, var_str)
 
         practice_controls = [
-            ft.Row(
-                controls=[
-                    ft.Icon(ft.Icons.FITNESS_CENTER, color=ft.Colors.GREEN_400, size=20),
-                    ft.Text("Закрепление: 3 похожие задачи для тренировки", weight=ft.FontWeight.BOLD, size=15),
-                ],
-                spacing=8,
-                tight=True,
-            ),
-            ft.Text("Решите примеры самостоятельно и введите ответ для моментальной самопроверки:", size=12, color=ft.Colors.ON_SURFACE_VARIANT),
+            self.section_header(ft.Icons.FITNESS_CENTER_ROUNDED, "Закрепление: 3 похожие задачи", PALETTE["success"], PALETTE["success_soft"]),
+            ft.Text("Решите примеры самостоятельно и введите ответ для самопроверки:", size=12, color=PALETTE["text_muted"]),
         ]
 
         for i, task in enumerate(practice_tasks, 1):
             ans_input = ft.TextField(
                 hint_text="Ваш ответ",
-                width=110,
+                width=115,
                 dense=True,
-                border=ft.OutlineInputBorder(border_radius=8),
+                bgcolor=PALETTE["bg"],
+                    text_style=ft.TextStyle(color=PALETTE["text"], size=13),
+                border=ft.OutlineInputBorder(border_radius=10),
             )
             result_label = ft.Text("", size=12, weight=ft.FontWeight.BOLD)
 
@@ -2794,10 +2628,10 @@ class LimitApp:
                 u_val = (inp.value or "").strip()
                 if engine.check_answers_equivalent(u_val, t["answer"]):
                     lbl.value = "Верно! 🎉"
-                    lbl.color = ft.Colors.GREEN_400
+                    lbl.color = PALETTE["success"]
                 else:
-                    lbl.value = f"Неверно (ответ: {t['answer']})"
-                    lbl.color = ft.Colors.RED_400
+                    lbl.value = f"Ответ: {t['answer']}"
+                    lbl.color = "#F87171"
                 self.page.update()
 
             def load_task_into_calc(ev, t=task):
@@ -2816,45 +2650,55 @@ class LimitApp:
                         controls=[
                             ft.Row(
                                 controls=[
-                                    ft.Text(f"Задача #{i}: lim (x → {task['point']}) [ {task['expr']} ]", weight=ft.FontWeight.BOLD, size=13),
+                                    ft.Text(f"#{i}  lim (x → {task['point']}) [ {task['expr']} ]", weight=ft.FontWeight.BOLD, size=13, color=PALETTE["text"], expand=True),
                                     ft.IconButton(
-                                        icon=ft.Icons.PLAY_ARROW,
+                                        icon=ft.Icons.PLAY_ARROW_ROUNDED,
                                         icon_size=18,
+                                        icon_color=PALETTE["accent"],
                                         tooltip="Решить в калькуляторе",
                                         on_click=lambda ev, t=task: load_task_into_calc(ev, t),
                                     ),
                                 ],
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             ),
-                            ft.Text(f"Подсказка: {task['tip']}", size=11, color=ft.Colors.ON_SURFACE_VARIANT),
+                            ft.Text(f"Подсказка: {task['tip']}", size=11, color=PALETTE["text_muted"]),
                             ft.Row(
                                 controls=[
                                     ans_input,
-                                    ft.OutlinedButton("Проверить", on_click=lambda ev, t=task, inp=ans_input, lbl=result_label: check_ans(ev, t, inp, lbl)),
+                                    ft.OutlinedButton(
+                                        "Проверить",
+                                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
+                                        on_click=lambda ev, t=task, inp=ans_input, lbl=result_label: check_ans(ev, t, inp, lbl),
+                                    ),
                                     result_label,
                                 ],
                                 spacing=8,
+                                wrap=True,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                             ),
                         ],
                         spacing=6,
                     ),
                     padding=12,
-                    bgcolor="#1E293B",
-                    border_radius=10,
-                    border=ft.Border.all(0.8, "#334155"),
+                    bgcolor=PALETTE["surface"],
+                    border_radius=12,
+                    border=ft.Border.all(0.8, PALETTE["border"]),
                 )
             )
 
         practice_card = ft.Container(
             content=ft.Column(controls=practice_controls, spacing=10),
             padding=16,
-            bgcolor="#111827",
-            border_radius=16,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=18,
         )
 
         return ft.ListView(
             expand=True,
             spacing=12,
+            padding=ft.Padding.only(bottom=8),
             controls=[
                 tutor_step_card,
                 practice_card,
@@ -2891,13 +2735,12 @@ class LimitApp:
             prefix_icon=ft.Icons.SEARCH,
             border=ft.OutlineInputBorder(border_radius=12),
             dense=True,
-            content_padding=ft.Padding.symmetric(horizontal=12, vertical=8),
-            bgcolor="#162032",
-            border_color="#334155",
+            content_padding=ft.Padding.symmetric(horizontal=12, vertical=10),
+            bgcolor=PALETTE["card"],
+            text_style=ft.TextStyle(color=PALETTE["text"], size=13),
             on_change=self.on_handbook_search_change,
         )
 
-        # Category Filter Chips
         cat_chips = []
         all_cats = [
             "Все",
@@ -2916,11 +2759,12 @@ class LimitApp:
                         short_label,
                         size=11,
                         weight=ft.FontWeight.W_600,
-                        color=ft.Colors.WHITE if is_active else "#94A3B8",
+                        color=ft.Colors.WHITE if is_active else PALETTE["text_muted"],
                     ),
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=6),
-                    bgcolor=ft.Colors.INDIGO_600 if is_active else "#162032",
-                    border_radius=8,
+                    padding=ft.Padding.symmetric(horizontal=12, vertical=7),
+                    bgcolor=PALETTE["primary"] if is_active else PALETTE["card"],
+                    border=ft.Border.all(0.8, PALETTE["accent"] if is_active else PALETTE["border"]),
+                    border_radius=10,
                     ink=True,
                     on_click=lambda e, c=cat_name: self.set_handbook_category(c),
                 )
@@ -2931,7 +2775,6 @@ class LimitApp:
         items = [search_field, cat_chips_row]
         q = self.handbook_search_query.strip().lower()
 
-        # Presets by category
         for cat in presets.CATEGORIES:
             cat_name = cat["category"]
             if self.handbook_category_filter != "Все" and self.handbook_category_filter != cat_name:
@@ -2958,7 +2801,7 @@ class LimitApp:
                                                 p["title"],
                                                 weight=ft.FontWeight.BOLD,
                                                 size=13,
-                                                color="#F8FAFC",
+                                                color=PALETTE["text"],
                                                 overflow=ft.TextOverflow.ELLIPSIS,
                                                 max_lines=2,
                                             ),
@@ -2966,17 +2809,18 @@ class LimitApp:
                                         ),
                                         ft.Container(
                                             content=ft.Text(f"= {p['result']}", size=12, weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE, no_wrap=True),
-                                            bgcolor="#312E81",
-                                            padding=ft.Padding.symmetric(horizontal=8, vertical=2),
-                                            border_radius=6,
+                                            bgcolor=PALETTE["indigo_soft"],
+                                            border=ft.Border.all(0.8, "#4338CA"),
+                                            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+                                            border_radius=8,
                                         ),
                                     ],
                                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                     spacing=8,
                                 ),
-                                ft.Text(p["formula"], size=13, color=ft.Colors.INDIGO_300, weight=ft.FontWeight.W_600),
-                                ft.Text(p["desc"], size=11, color="#94A3B8"),
+                                ft.Text(p["formula"], size=13, color=PALETTE["accent"], weight=ft.FontWeight.W_600),
+                                ft.Text(p["desc"], size=11, color=PALETTE["text_muted"]),
                                 ft.Row(
                                     controls=[
                                         ft.FilledTonalButton(
@@ -2986,7 +2830,8 @@ class LimitApp:
                                                 tight=True,
                                             ),
                                             style=ft.ButtonStyle(
-                                                shape=ft.RoundedRectangleBorder(radius=8),
+                                                bgcolor=PALETTE["surface_alt"],
+                                                shape=ft.RoundedRectangleBorder(radius=10),
                                                 padding=ft.Padding.symmetric(horizontal=10, vertical=6),
                                             ),
                                             on_click=lambda e, pr=p: self.load_preset(pr),
@@ -2999,62 +2844,50 @@ class LimitApp:
                             spacing=6,
                         ),
                         padding=12,
-                        margin=ft.Margin.only(bottom=4),
-                        bgcolor="#162032",
+                        bgcolor=PALETTE["surface"],
+                        border=ft.Border.all(0.8, PALETTE["border"]),
                         border_radius=12,
                     )
                 )
 
             if cat_cards:
+                count_badge = ft.Container(
+                    content=ft.Text(f"{len(cat_cards)} прим.", size=10, weight=ft.FontWeight.W_600, color=PALETTE["text_muted"]),
+                    bgcolor=PALETTE["surface"],
+                    padding=ft.Padding.symmetric(horizontal=8, vertical=3),
+                    border_radius=6,
+                )
                 items.append(
                     ft.Container(
                         content=ft.Column(
                             controls=[
-                                ft.Row(
-                                    controls=[
-                                        ft.Row(
-                                            controls=[
-                                                ft.Icon(ft.Icons.FUNCTIONS_ROUNDED, color=ft.Colors.INDIGO_ACCENT, size=18),
-                                                ft.Text(cat["category"], weight=ft.FontWeight.BOLD, size=14, color="#F8FAFC"),
-                                            ],
-                                            spacing=8,
-                                            tight=True,
-                                        ),
-                                        ft.Container(
-                                            content=ft.Text(f"{len(cat_cards)} прим.", size=10, weight=ft.FontWeight.W_600, color="#94A3B8"),
-                                            bgcolor="#162032",
-                                            padding=ft.Padding.symmetric(horizontal=8, vertical=3),
-                                            border_radius=6,
-                                        ),
-                                    ],
-                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                                ),
-                                ft.Divider(height=1, thickness=0.5, color="#1E293B"),
+                                self.section_header(ft.Icons.FUNCTIONS_ROUNDED, cat["category"], PALETTE["indigo"], PALETTE["indigo_soft"], trailing=count_badge),
+                                ft.Divider(height=1, thickness=0.6, color=PALETTE["border"]),
                                 *cat_cards,
                             ],
                             spacing=10,
                         ),
-                        bgcolor="#111827",
-                        border_radius=16,
+                        bgcolor=PALETTE["card"],
+                        border=ft.Border.all(1, PALETTE["border"]),
+                        border_radius=18,
                         padding=14,
-                        margin=ft.Margin.only(bottom=8),
                     )
                 )
 
-        # Equivalents Table Card (pure dark Container grid)
+        # Equivalents Table Card
         equiv_grid_rows = [
             ft.Container(
                 content=ft.Row(
                     controls=[
-                        ft.Text("Функция", weight=ft.FontWeight.BOLD, color="#F8FAFC", size=11, expand=4),
-                        ft.Text("~", weight=ft.FontWeight.BOLD, color="#38BDF8", size=12, width=14, text_align=ft.TextAlign.CENTER),
+                        ft.Text("Функция", weight=ft.FontWeight.BOLD, color=PALETTE["text"], size=11, expand=4),
+                        ft.Text("~", weight=ft.FontWeight.BOLD, color=PALETTE["accent"], size=12, width=14, text_align=ft.TextAlign.CENTER),
                         ft.Text("Эквивалент", weight=ft.FontWeight.BOLD, color="#93C5FD", size=11, expand=3),
-                        ft.Text("Условие", weight=ft.FontWeight.BOLD, color="#94A3B8", size=11, expand=3),
+                        ft.Text("Условие", weight=ft.FontWeight.BOLD, color=PALETTE["text_muted"], size=11, expand=3),
                     ],
                     spacing=6,
                 ),
-                bgcolor="#162032",
-                padding=ft.Padding.symmetric(horizontal=10, vertical=8),
+                bgcolor=PALETTE["surface_alt"],
+                padding=ft.Padding.symmetric(horizontal=10, vertical=9),
             )
         ]
         for eq_idx, eq_item in enumerate(presets.EQUIVALENCES):
@@ -3062,22 +2895,22 @@ class LimitApp:
                 ft.Container(
                     content=ft.Row(
                         controls=[
-                            ft.Text(eq_item["source"], weight=ft.FontWeight.BOLD, size=12, color="#F8FAFC", expand=4),
-                            ft.Text("~", color="#38BDF8", size=13, weight=ft.FontWeight.BOLD, width=14, text_align=ft.TextAlign.CENTER),
+                            ft.Text(eq_item["source"], weight=ft.FontWeight.BOLD, size=12, color=PALETTE["text"], expand=4),
+                            ft.Text("~", color=PALETTE["accent"], size=13, weight=ft.FontWeight.BOLD, width=14, text_align=ft.TextAlign.CENTER),
                             ft.Text(eq_item["equiv"], color="#93C5FD", weight=ft.FontWeight.BOLD, size=12, expand=3),
-                            ft.Text(eq_item["cond"], size=11, color="#94A3B8", expand=3),
+                            ft.Text(eq_item["cond"], size=11, color=PALETTE["text_muted"], expand=3),
                         ],
                         spacing=6,
                     ),
-                    bgcolor="#111827" if eq_idx % 2 == 0 else "#141D2F",
-                    padding=ft.Padding.symmetric(horizontal=10, vertical=7),
-                    border=ft.Border(top=ft.BorderSide(0.5, "#1E293B")),
+                    bgcolor=PALETTE["card"] if eq_idx % 2 == 0 else "#141D2F",
+                    padding=ft.Padding.symmetric(horizontal=10, vertical=8),
+                    border=ft.Border(top=ft.BorderSide(0.5, PALETTE["border"])),
                 )
             )
 
         equiv_box = ft.Container(
             content=ft.Column(controls=equiv_grid_rows, spacing=0),
-            border=ft.Border.all(1, "#223049"),
+            border=ft.Border.all(1, PALETTE["border"]),
             border_radius=12,
             clip_behavior=ft.ClipBehavior.HARD_EDGE,
         )
@@ -3086,22 +2919,16 @@ class LimitApp:
             ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.COMPARE_ARROWS_ROUNDED, color=ft.Colors.AMBER_400, size=18),
-                                ft.Text("Эквивалентные бесконечно малые", weight=ft.FontWeight.BOLD, size=14, color="#F8FAFC", expand=True),
-                            ],
-                            spacing=8,
-                        ),
-                        ft.Text("При x → 0 заменяйте функции на эквиваленты:", size=11, color="#94A3B8"),
+                        self.section_header(ft.Icons.COMPARE_ARROWS_ROUNDED, "Эквивалентные бесконечно малые", PALETTE["warning"], PALETTE["warning_soft"]),
+                        ft.Text("При x → 0 заменяйте функции на эквиваленты:", size=11, color=PALETTE["text_muted"]),
                         equiv_box,
                     ],
-                    spacing=8,
+                    spacing=10,
                 ),
-                padding=14,
-                bgcolor="#111827",
-                border_radius=16,
-                margin=ft.Margin.only(bottom=8),
+                padding=16,
+                bgcolor=PALETTE["card"],
+                border=ft.Border.all(1, PALETTE["border"]),
+                border_radius=18,
             )
         )
 
@@ -3113,37 +2940,29 @@ class LimitApp:
             example_text = ind.get("example", "")
             row_ctrls = [
                 ft.Container(
-                    content=ft.Text(ind.get("type", ""), weight=ft.FontWeight.BOLD, size=13, color=ft.Colors.WHITE),
-                    bgcolor="#312E81",
+                    content=ft.Text(ind.get("type", ""), weight=ft.FontWeight.BOLD, size=12, color=ft.Colors.WHITE),
+                    bgcolor=PALETTE["indigo_soft"],
+                    border=ft.Border.all(0.8, "#4338CA"),
                     padding=ft.Padding.symmetric(horizontal=8, vertical=3),
-                    border_radius=6,
+                    border_radius=8,
                 )
             ]
             if name_text:
-                row_ctrls.append(ft.Text(name_text, weight=ft.FontWeight.BOLD, size=12, color="#F8FAFC"))
+                row_ctrls.append(ft.Text(name_text, weight=ft.FontWeight.BOLD, size=12, color=PALETTE["text"]))
 
-            card_ctrls = [
-                ft.Row(
-                    controls=row_ctrls,
-                    spacing=8,
-                    wrap=True,
-                )
-            ]
+            card_ctrls = [ft.Row(controls=row_ctrls, spacing=8, wrap=True)]
             if example_text:
-                card_ctrls.append(ft.Text(f"Пример: {example_text}", size=12, color=ft.Colors.INDIGO_300, italic=True))
+                card_ctrls.append(ft.Text(f"Пример: {example_text}", size=12, color=PALETTE["accent"], italic=True))
             if ind.get("methods"):
-                card_ctrls.append(ft.Text(ind.get("methods", ""), size=12, color="#CBD5E1"))
+                card_ctrls.append(ft.Text(ind.get("methods", ""), size=12, color=PALETTE["text_secondary"]))
 
             indet_cards.append(
                 ft.Container(
-                    content=ft.Column(
-                        controls=card_ctrls,
-                        spacing=6,
-                    ),
-                    padding=10,
-                    margin=ft.Margin.only(bottom=6),
-                    bgcolor="#162032",
-                    border_radius=10,
+                    content=ft.Column(controls=card_ctrls, spacing=6),
+                    padding=12,
+                    bgcolor=PALETTE["surface"],
+                    border=ft.Border.all(0.8, PALETTE["border"]),
+                    border_radius=12,
                 )
             )
 
@@ -3151,35 +2970,30 @@ class LimitApp:
             ft.Container(
                 content=ft.Column(
                     controls=[
-                        ft.Row(
-                            controls=[
-                                ft.Icon(ft.Icons.HELP_OUTLINE_ROUNDED, color=ft.Colors.CYAN_400, size=18),
-                                ft.Text("7 типов неопределенностей", weight=ft.FontWeight.BOLD, size=14, color="#F8FAFC"),
-                            ],
-                            spacing=8,
-                            tight=True,
-                        ),
-                        ft.Text("Методы раскрытия основных неопределенностей:", size=11, color="#94A3B8"),
+                        self.section_header(ft.Icons.HELP_OUTLINE_ROUNDED, "7 типов неопределенностей", PALETTE["accent"], PALETTE["accent_soft"]),
+                        ft.Text("Методы раскрытия основных неопределенностей:", size=11, color=PALETTE["text_muted"]),
                         *indet_cards,
                     ],
-                    spacing=8,
+                    spacing=10,
                 ),
-                padding=14,
-                bgcolor="#111827",
-                border_radius=16,
-                margin=ft.Margin.only(bottom=8),
+                padding=16,
+                bgcolor=PALETTE["card"],
+                border=ft.Border.all(1, PALETTE["border"]),
+                border_radius=18,
             )
         )
 
         return ft.Container(
             content=ft.ListView(
                 expand=True,
-                spacing=10,
+                spacing=12,
+                padding=ft.Padding.only(bottom=8),
                 controls=items,
             ),
-            bgcolor="#0B0F19",
+            bgcolor=PALETTE["bg"],
             expand=True,
         )
+
     # -------------------------------------------------------------
     # History & About View
     # -------------------------------------------------------------
@@ -3198,21 +3012,14 @@ class LimitApp:
                 self.close_modal()
 
             dialog = ft.AlertDialog(
-                bgcolor="#111827",
-                title=ft.Row(
-                    controls=[
-                        ft.Icon(ft.Icons.DELETE_SWEEP, color=ft.Colors.ERROR, size=20),
-                        ft.Text("Очистить историю?", weight=ft.FontWeight.BOLD, size=16, color="#F8FAFC"),
-                    ],
-                    spacing=8,
-                    tight=True,
-                ),
-                content=ft.Text("Все сохраненные вычисления будут удалены из истории.", size=13),
+                bgcolor=PALETTE["card"],
+                title=self.section_header(ft.Icons.DELETE_SWEEP, "Очистить историю?", "#F87171", PALETTE["danger_soft"]),
+                content=ft.Text("Все сохраненные вычисления будут удалены из истории.", size=13, color=PALETTE["text_secondary"]),
                 actions=[
                     ft.TextButton("Отмена", on_click=cancel_clear),
                     ft.FilledButton(
                         "Очистить",
-                        style=ft.ButtonStyle(bgcolor=ft.Colors.ERROR),
+                        style=ft.ButtonStyle(bgcolor=PALETTE["danger"]),
                         on_click=confirm_clear,
                     ),
                 ],
@@ -3231,7 +3038,7 @@ class LimitApp:
                 spacing=4,
                 tight=True,
             ),
-            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
+            style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=10)),
             on_click=clear_history,
         )
 
@@ -3245,31 +3052,33 @@ class LimitApp:
                                 f"Все ({len(self.history)})",
                                 size=12,
                                 weight=ft.FontWeight.W_600,
-                                color=ft.Colors.WHITE if self.history_filter == "all" else "#94A3B8",
+                                color=ft.Colors.WHITE if self.history_filter == "all" else PALETTE["text_muted"],
                             ),
-                            padding=ft.Padding.symmetric(horizontal=12, vertical=6),
-                            bgcolor=ft.Colors.INDIGO_600 if self.history_filter == "all" else "#162032",
-                            border_radius=8,
+                            padding=ft.Padding.symmetric(horizontal=12, vertical=7),
+                            bgcolor=PALETTE["primary"] if self.history_filter == "all" else PALETTE["card"],
+                            border=ft.Border.all(0.8, PALETTE["accent"] if self.history_filter == "all" else PALETTE["border"]),
+                            border_radius=10,
                             ink=True,
                             on_click=lambda e: set_history_filter("all"),
                         ),
                         ft.Container(
                             content=ft.Row(
                                 controls=[
-                                    ft.Icon(ft.Icons.STAR, size=14, color=ft.Colors.AMBER_400),
+                                    ft.Icon(ft.Icons.STAR_ROUNDED, size=14, color=PALETTE["warning"]),
                                     ft.Text(
                                         f"Избранное ({fav_count})",
                                         size=12,
                                         weight=ft.FontWeight.W_600,
-                                        color=ft.Colors.WHITE if self.history_filter == "fav" else "#94A3B8",
+                                        color=ft.Colors.WHITE if self.history_filter == "fav" else PALETTE["text_muted"],
                                     ),
                                 ],
                                 spacing=4,
                                 tight=True,
                             ),
-                            padding=ft.Padding.symmetric(horizontal=12, vertical=6),
-                            bgcolor=ft.Colors.INDIGO_600 if self.history_filter == "fav" else "#162032",
-                            border_radius=8,
+                            padding=ft.Padding.symmetric(horizontal=12, vertical=7),
+                            bgcolor=PALETTE["primary"] if self.history_filter == "fav" else PALETTE["card"],
+                            border=ft.Border.all(0.8, PALETTE["accent"] if self.history_filter == "fav" else PALETTE["border"]),
+                            border_radius=10,
                             ink=True,
                             on_click=lambda e: set_history_filter("fav"),
                         ),
@@ -3294,25 +3103,25 @@ class LimitApp:
                     content=ft.Column(
                         controls=[
                             ft.Container(
-                                content=ft.Icon(ft.Icons.HISTORY_ROUNDED, size=48, color=ft.Colors.INDIGO_ACCENT),
-                                padding=14,
-                                bgcolor="#162032",
+                                content=ft.Icon(ft.Icons.HISTORY_ROUNDED, size=44, color=PALETTE["accent"]),
+                                padding=16,
+                                bgcolor=PALETTE["accent_soft"],
                                 shape=ft.BoxShape.CIRCLE,
                             ),
-                            ft.Text("История пуста", size=16, weight=ft.FontWeight.BOLD, color="#F8FAFC"),
+                            ft.Text("История пуста", size=16, weight=ft.FontWeight.BOLD, color=PALETTE["text"]),
                             ft.Text(
-                                "Здесь будут сохраняться вычисленные вами пределы с подробными результатами и метками времени.",
+                                "Здесь будут сохраняться вычисленные вами пределы с результатами и временем.",
                                 size=12,
-                                color="#94A3B8",
+                                color=PALETTE["text_muted"],
                                 text_align=ft.TextAlign.CENTER,
                             ),
-                            ft.OutlinedButton(
+                            ft.FilledTonalButton(
                                 content=ft.Row(
                                     controls=[ft.Icon(ft.Icons.PLAY_ARROW_ROUNDED, size=15), ft.Text("Решить первый пример", size=12)],
                                     spacing=4,
                                     tight=True,
                                 ),
-                                style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
+                                style=ft.ButtonStyle(bgcolor=PALETTE["surface_alt"], shape=ft.RoundedRectangleBorder(radius=10)),
                                 on_click=self.load_random_example,
                             ),
                         ],
@@ -3320,9 +3129,9 @@ class LimitApp:
                         spacing=12,
                     ),
                     padding=28,
-                    margin=ft.Margin.symmetric(vertical=10),
-                    bgcolor="#111827",
-                    border_radius=16,
+                    bgcolor=PALETTE["card"],
+                    border=ft.Border.all(1, PALETTE["border"]),
+                    border_radius=18,
                     alignment=ft.Alignment.CENTER,
                 )
             )
@@ -3350,8 +3159,8 @@ class LimitApp:
                 self.page.update()
 
             fav_icon = ft.IconButton(
-                icon=ft.Icons.STAR if item.get("favorite") else ft.Icons.STAR_BORDER,
-                icon_color=ft.Colors.AMBER_400 if item.get("favorite") else "#94A3B8",
+                icon=ft.Icons.STAR_ROUNDED if item.get("favorite") else ft.Icons.STAR_BORDER_ROUNDED,
+                icon_color=PALETTE["warning"] if item.get("favorite") else PALETTE["text_muted"],
                 icon_size=18,
                 tooltip="В избранное",
                 on_click=lambda e, it=item: toggle_item_fav(e, it),
@@ -3367,8 +3176,8 @@ class LimitApp:
                         controls=[
                             ft.Column(
                                 controls=[
-                                    ft.Text(f"lim ({d_label}) [{item['expr']}]", weight=ft.FontWeight.BOLD, size=13, color="#F8FAFC", overflow=ft.TextOverflow.ELLIPSIS, max_lines=2),
-                                    ft.Text(f"Время: {item.get('time', '--:--')}", size=11, color="#94A3B8"),
+                                    ft.Text(f"lim ({d_label}) [{item['expr']}]", weight=ft.FontWeight.BOLD, size=13, color=PALETTE["text"], overflow=ft.TextOverflow.ELLIPSIS, max_lines=2),
+                                    ft.Text(f"Время: {item.get('time', '--:--')}", size=11, color=PALETTE["text_muted"]),
                                 ],
                                 spacing=2,
                                 expand=True,
@@ -3376,10 +3185,10 @@ class LimitApp:
                             ft.Row(
                                 controls=[
                                     ft.Container(
-                                        content=ft.Text(res_display, weight=ft.FontWeight.BOLD, size=13, color="#10B981"),
-                                        padding=ft.Padding.symmetric(horizontal=8, vertical=4),
-                                        bgcolor="#064E3B",
-                                        border_radius=6,
+                                        content=ft.Text(res_display, weight=ft.FontWeight.BOLD, size=12, color=PALETTE["success"]),
+                                        padding=ft.Padding.symmetric(horizontal=9, vertical=4),
+                                        bgcolor=PALETTE["success_soft"],
+                                        border_radius=8,
                                     ),
                                     fav_icon,
                                 ],
@@ -3390,40 +3199,36 @@ class LimitApp:
                         alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     ),
                     padding=ft.Padding.symmetric(horizontal=14, vertical=12),
-                    margin=ft.Margin.only(bottom=6),
-                    bgcolor="#111827",
-                    border_radius=12,
+                    bgcolor=PALETTE["card"],
+                    border=ft.Border.all(1, PALETTE["border"]),
+                    border_radius=14,
                     ink=True,
                     on_click=restore_item,
                 )
             )
 
-        # About Card at the bottom of History tab
+        # About Card
         about_card = ft.Container(
             content=ft.Column(
                 controls=[
-                    ft.Row(
-                        controls=[
-                            ft.Icon(ft.Icons.VERIFIED_USER_ROUNDED, color=ft.Colors.INDIGO_ACCENT, size=20),
-                            ft.Text("Об авторе и проекте", weight=ft.FontWeight.BOLD, size=14, color="#F8FAFC"),
-                        ],
-                        spacing=8,
-                    ),
+                    self.section_header(ft.Icons.VERIFIED_USER_ROUNDED, "Об авторе и проекте", PALETTE["indigo"], PALETTE["indigo_soft"]),
                     ft.Text(
-                        "LimitApp v1.7.1 Studio AI Pro — Нарницкий Роман (никнейм Syrok).\n\n"
+                        "LimitApp v1.8.0 Studio AI Pro — Нарницкий Роман (никнейм Syrok).\n\n"
                         "Умный интерактивный репетитор по высшей математике: пошаговый расчет пределов, "
                         "визуальное исследование ε-δ, сравнение методов и интеграция с Google Gemini AI.",
                         size=12,
-                        color="#94A3B8",
+                        color=PALETTE["text_muted"],
                     ),
                     ft.Row(
                         controls=[
                             ft.FilledTonalButton(
                                 content=ft.Row([ft.Icon(ft.Icons.SEND, size=14), ft.Text("Telegram: @syrok_dev", size=11)], spacing=4, tight=True),
+                                style=ft.ButtonStyle(bgcolor=PALETTE["surface_alt"], shape=ft.RoundedRectangleBorder(radius=10)),
                                 url="https://t.me/syrok_dev",
                             ),
                             ft.FilledTonalButton(
                                 content=ft.Row([ft.Icon(ft.Icons.CODE, size=14), ft.Text("GitHub Репозиторий", size=11)], spacing=4, tight=True),
+                                style=ft.ButtonStyle(bgcolor=PALETTE["surface_alt"], shape=ft.RoundedRectangleBorder(radius=10)),
                                 url="https://github.com/MaloyDevil/limitapp",
                             ),
                         ],
@@ -3434,8 +3239,9 @@ class LimitApp:
                 spacing=10,
             ),
             padding=16,
-            bgcolor="#111827",
-            border_radius=14,
+            bgcolor=PALETTE["card"],
+            border=ft.Border.all(1, PALETTE["border"]),
+            border_radius=18,
         )
         history_items.append(about_card)
 
@@ -3443,11 +3249,14 @@ class LimitApp:
             content=ft.ListView(
                 expand=True,
                 spacing=10,
+                padding=ft.Padding.only(bottom=8),
                 controls=history_items,
             ),
-            bgcolor="#0B0F19",
+            bgcolor=PALETTE["bg"],
             expand=True,
         )
+
+
 def main(page: ft.Page):
     LimitApp(page)
 
